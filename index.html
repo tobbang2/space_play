@@ -2,14 +2,14 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>토성 놀이</title>
+<title>우주 놀이</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#4B2E7A">
+<meta name="theme-color" content="#22357F">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="토성 놀이">
+<meta name="apple-mobile-web-app-title" content="우주 놀이">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="media/icon-180.png">
 <link rel="icon" href="media/icon-180.png">
@@ -17,15 +17,16 @@
 </head>
 <body>
 <canvas id="sky"></canvas>
-<canvas id="saturn" role="img" aria-label="토성. 손가락으로 밀면 돌아가요"></canvas>
-<svg id="hint" viewBox="0 0 250 80" aria-hidden="true">
+<div id="map"></div>
+<canvas id="globe" role="img" hidden></canvas>
+<svg id="hint" hidden viewBox="0 0 250 80" aria-hidden="true">
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
     <g stroke="#4A3359" stroke-opacity=".7" stroke-width="20.8"><path d="M41.8 20.8 19.4 40l22.4 19.2"/><path d="M208.2 20.8 230.6 40l-22.4 19.2"/></g>
     <g stroke="#fff" stroke-width="10.4"><path d="M41.8 20.8 19.4 40l22.4 19.2"/><path d="M208.2 20.8 230.6 40l-22.4 19.2"/></g>
   </g>
   <circle cx="125" cy="40" r="33.6" fill="#4A3359" fill-opacity=".7"/><circle cx="125" cy="40" r="22.4" fill="#fff"/>
 </svg>
-<img id="name" src="media/title.png" alt="토성" draggable="false">
+<img id="name" alt="" draggable="false" hidden>
 <img id="line" alt="" draggable="false">
 <button id="speaker" class="round" aria-label="다시 듣기">
   <svg viewBox="0 0 100 100" fill="none" stroke="#22357F" stroke-linecap="round" stroke-linejoin="round">
@@ -33,10 +34,14 @@
     <path d="M61.66 42.11a11 11 0 0 1 0 15.78M67.93 35.65a20 20 0 0 1 0 28.7" stroke-width="3.6"/>
   </svg>
 </button>
+<button id="home" class="round" aria-label="우주 지도로 가기" hidden>
+  <svg viewBox="0 0 100 100" fill="none" stroke="#22357F" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M24 50 50 27l26 23M32 45v28h36V45" /><path d="M45 73V59h10v14" stroke-width="5"/></svg>
+</button>
+<button id="next" class="round" hidden><canvas width="560" height="560"></canvas></button>
 <button id="start" aria-label="시작">
   <span class="round"><svg viewBox="0 0 100 100"><path d="M40 31v38l32-19z" fill="#22357F" stroke="#22357F" stroke-width="7" stroke-linejoin="round"/></svg></span>
 </button>
-<p id="fail" hidden>이 브라우저에서는 토성을 그릴 수 없어요. 아이패드를 업데이트한 뒤 사파리로 열어 주세요.</p>
+<p id="fail" hidden>이 브라우저에서는 행성을 그릴 수 없어요. 아이패드를 업데이트한 뒤 사파리로 열어 주세요.</p>
 <script type="module" src="app.js"></script>
 </body>
 </html>

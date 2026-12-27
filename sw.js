@@ -1,7 +1,10 @@
 // 인터넷이 되면 늘 새 것을, 안 되거나 느리면 저장해 둔 것을 쓴다.
-const STORE = 'saturn-1';
-const FILES = ['./', 'style.css', 'app.js', 'saturn.js', 'sound.js', 'manifest.webmanifest',
-  ...['skin.jpg', 'ring.png', 'title.png', 'line0.png', 'line1.png', 'line2.png', 'tok.wav', 'ice.wav', 'music.wav', 'icon-180.png'].map((f) => 'media/' + f)];
+const STORE = 'space-play-2';
+const each = (list, f) => list.flatMap(f), PLANETS = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
+const FILES = ['./', 'style.css', 'app.js', 'globe.js', 'planets.js', 'sound.js', 'manifest.webmanifest',
+  ...[...each(PLANETS, (p) => [`${p}.jpg`, `name-${p}.png`, `${p}-0.png`, `${p}-1.png`, `${p}-2.png`]), 'map.png',
+    'mercury-crater.png', 'venus-ground.jpg', 'earth-night.jpg', 'earth-cloud.png', 'mars-dust.jpg', 'saturn-ring.png', 'uranus-ring.png', 'neptune-cloud.png',
+    ...each(['tok', 'pop', 'ice', 'hit', 'whoosh', 'twinkle', 'blow', 'roll', 'music'], (s) => s + '.wav'), 'icon-180.png'].map((f) => 'media/' + f)];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
@@ -9,7 +12,7 @@ self.addEventListener('install', (e) => {
 });
 // 같은 주소(github.io)의 다른 사이트 저장소는 건드리지 않는다
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k.startsWith('saturn-') && k !== STORE) await caches.delete(k);
+  for (const k of await caches.keys()) if (/^(saturn|space-play)-/.test(k) && k !== STORE) await caches.delete(k);
   await self.clients.claim();
 })()));
 self.addEventListener('fetch', (e) => {
