@@ -5,7 +5,7 @@ import { PLANETS, SUN, MAP } from './planets.js';
 // 자리는 시안(1366×1024) 기준
 const NOTCH = 40 * Math.PI / 180, FULL = 2 * Math.PI, FLIGHT = 320;
 const $ = (id) => document.getElementById(id);
-const sky = $('sky'), canvas = $('globe'), hint = $('hint'), nameView = $('name'), lineView = $('line'), speaker = $('speaker'), start = $('start'), home = $('home'), next = $('next'), map = $('map'), orbits = $('orbits');
+const sky = $('sky'), canvas = $('globe'), stage = $('stage'), hint = $('hint'), nameView = $('name'), lineView = $('line'), speaker = $('speaker'), start = $('start'), home = $('home'), next = $('next'), map = $('map'), orbits = $('orbits');
 
 const sound = new Sound();
 const image = (src, alt) => Object.assign(new Image(), { src: `media/${src}.png`, alt });
@@ -236,7 +236,7 @@ function open(to) {
   document.body.style.background = look.bg;
   document.querySelector('meta[name=theme-color]').content = look.bg;
   map.hidden = !!planet;
-  for (const v of [canvas, hint, nameView, home, next]) v.toggleAttribute('hidden', !planet);
+  for (const v of [stage, hint, nameView, home, next]) v.toggleAttribute('hidden', !planet);
   if (planet) {
     const follower = PLANETS[(PLANETS.indexOf(planet) + 1) % PLANETS.length];
     next.setAttribute('aria-label', '다음은 ' + follower.name);
@@ -287,23 +287,24 @@ function near(x, y) {
   return Math.hypot(dx, dy) < radius * 1.1 || (!!ring && Math.hypot((dx * cosR - dy * sinR) / (radius * ring * 1.08), (dx * sinR + dy * cosR) / (radius * 0.95)) < 1);
 }
 
-canvas.addEventListener('pointerdown', (e) => {
+// 그림이 커지며 나타나는 동안에도 누를 수 있도록, 손가락은 움직이지 않는 stage가 받는다
+stage.addEventListener('pointerdown', (e) => {
   if (e.button > 0 || !planet) return;
   if (e.isPrimary) down.clear();     // 놓친 손가락이 있으면 잊는다
   if (!down.size) { far = 0; trail = []; onPlanet = false; speed = 0; turned = 0; toldTurning = false; sound.touched(); }
   onPlanet ||= near(e.clientX, e.clientY);
   down.set(e.pointerId, { x: e.clientX, y: e.clientY, dx: 0, dy: 0 });
-  try { canvas.setPointerCapture(e.pointerId); } catch {}
+  try { stage.setPointerCapture(e.pointerId); } catch {}
   wake();
 });
-canvas.addEventListener('pointermove', (e) => {
+stage.addEventListener('pointermove', (e) => {
   const f = down.get(e.pointerId);
   if (!f) return;
   f.dx += e.clientX - f.x; f.dy += e.clientY - f.y;
   f.x = e.clientX; f.y = e.clientY;
 });
-canvas.addEventListener('pointerup', (e) => lift(e, true));
-canvas.addEventListener('pointercancel', (e) => lift(e, false));
+stage.addEventListener('pointerup', (e) => lift(e, true));
+stage.addEventListener('pointercancel', (e) => lift(e, false));
 
 function follow(now) {
   let best = 0, step = 0;
