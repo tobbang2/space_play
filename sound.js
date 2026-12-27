@@ -17,13 +17,14 @@ export class Sound {
   }
 
   // 녹음 목록 { 말: 파일 이름 }. tools/make_voice.mjs가 만든다. 말을 고치면 목록에 없는 말이 되어 저절로 기기 목소리로 읽는다
-  voices = fetch('media/voice/list.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  // 영어 녹음은 media/voice-en에 따로 있다. { 말: 파일 주소 }로 합친다
+  voices = Promise.all(['voice', 'voice-en'].map((dir) => fetch(`media/${dir}/list.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((list) => Object.entries(list).map(([text, f]) => [text, `media/${dir}/${f}`])))).then((all) => Object.fromEntries(all.flat()));
   takes = {};
   /** 녹음 하나를 받아 둔다. 없거나 못 받으면 null */
   take(text) {
     return this.takes[text] ??= this.voices.then(async (list) => {
       if (!Object.hasOwn(list, text)) return null;
-      const r = await fetch('media/voice/' + list[text]);
+      const r = await fetch(list[text]);
       if (!r.ok) throw new Error(text);
       return r.arrayBuffer();
     }).catch(() => { delete this.takes[text]; return null; });
@@ -79,7 +80,14 @@ export class Sound {
   effect(name, rate = 1) { if (!this.clips[name] || !this.on.fx) return; const s = this.source(name, this.ctx.destination); s.playbackRate.value = rate; s.start(); }
 
   /** 지금 하는 말이 끝나면 이어서 틀 소리. 그 사이 다른 말이 시작되면 버린다 */
-  follow(clip) { if (!this.on.voice) return; if (this.asked) this.after = clip; else { this.play(clip); if (this.playing) this.fade(this.level, 0.2); } }
+  follow(clip, shown) { this.next(() => { shown?.(); this.play(clip); }); }
+  next(run) { if (!this.on.voice) return; if (this.asked) this.after = run; else { run(); if (this.playing) this.fade(this.level, 0.2); } }
+  /** 지금 하는 말 뒤에 이 말을 잇는다. shown은 말이 시작될 때 부른다 */
+  async add(text, shown) {
+    const turn = this.round, data = await this.take(text), clip = data && await this.ctx?.decodeAudioData(data.slice(0)).catch(() => null);
+    if (turn !== this.round || !this.ctx) return;
+    if (clip) this.follow(clip, shown); else this.next(() => { shown?.(); this.read(text); });
+  }
 
   say(text) {
     this.hush();
@@ -110,8 +118,8 @@ export class Sound {
   read(text) {
     if (!speech) return;
     const u = this.talking = new SpeechSynthesisUtterance(text);
-    u.lang = 'ko-KR';
-    const v = speech.getVoices().find((v) => v.lang.replace('_', '-') === 'ko-KR' && v.localService);
+    u.lang = /[가-힣]/.test(text) ? 'ko-KR' : 'en-US';
+    const v = speech.getVoices().find((v) => v.lang.replace('_', '-') === u.lang && v.localService);
     if (v) u.voice = v;
     u.rate = 0.85; u.pitch = 1.15;
     u.onend = u.onerror = () => this.ended(u);
@@ -123,7 +131,7 @@ export class Sound {
     if (u !== this.talking) return;
     this.talking = this.asked = null;
     clearTimeout(this.guard);
-    if (this.after) { const clip = this.after; this.after = null; this.play(clip); }
+    if (this.after) { const run = this.after; this.after = null; run(); }
     if (this.playing) this.fade(this.level, 0.4);
   }
 

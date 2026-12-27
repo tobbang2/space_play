@@ -8,6 +8,7 @@ import { buildRing } from './ring.js';
 import { PLAY, GAMES } from './games.js';
 import { BED, LATE } from './bed.js';
 import { settings, buildAdult } from './adult.js';
+import { t as tr, ENGLISH, callName, wordArt } from './english.js';
 import { TRIP } from './trip.js';
 import { PAL, METEOR, drawPal, drawRocket, drawMeteor } from './friends.js';
 import { loadNight } from './keep.js';
@@ -20,6 +21,7 @@ const sky = $('sky'), canvas = $('globe'), stage = $('stage'), hint = $('hint'),
 
 const sound = new Sound();
 const image = (src, alt) => Object.assign(new Image(), { src: `media/${src}.png`, alt });
+const words = (src, alt) => Object.assign(new Image(), { src: wordArt(src), alt });   // 글자 그림은 고른 언어를 따른다
 // 장소마다 id, name, bg, dots, lines가 있다. 집 단추는 한 단계 위(up)로 간다.
 HILL.up = PLAY.up = MAP; ZODIAC.up = NEBULA.up = HILL;
 for (const p of PLANETS) p.up = MAP;
@@ -129,7 +131,7 @@ function drawFace(b, toward) {
   b.lit = toward;
 }
 const bodies = PLANETS.map((p, i) => {
-  const [far, r, from, years] = MAP.orbits[i], picture = small(), face = document.createElement('canvas'), name = Object.assign(image('name-' + p.id, ''), { draggable: false });
+  const [far, r, from, years] = MAP.orbits[i], picture = small(), face = document.createElement('canvas'), name = Object.assign(words('name-' + p.id, ''), { draggable: false });
   // 진짜 빠르기 차이는 700배쯤이라 줄였다. 수성은 45초, 해왕성은 7분쯤에 한 바퀴
   return { p, far, r, a: from * Math.PI / 180, pace: FULL / 45 * (0.24 / years) ** 0.35, picture, face, lit: NaN, name, x: 0, y: 0, view: make(p.name, face, name) };
 });
@@ -137,7 +139,7 @@ const bodies = PLANETS.map((p, i) => {
 const tour = MAP.comet, tailView = Object.assign(document.createElement('canvas'), { width: 480, height: 160 }), iceView = Object.assign(document.createElement('canvas'), { width: 160, height: 160 });
 { const g = tailView.getContext('2d'); g.translate(0, 70); drawTail(g, 470, 30); const k = iceView.getContext('2d'); k.translate(80, 80); drawIce(k, 40); }
 tailView.className = 'tail';
-const cometName = Object.assign(image('name-comet', ''), { draggable: false });
+const cometName = Object.assign(words('name-comet', ''), { draggable: false });
 const wanderer = { at: tour.at, x: 0, y: 0, view: make('혜성', tailView, iceView, cometName) };
 wanderer.view.addEventListener('click', () => go(SCENES.find((s) => s.id === 'comet')));
 /** 궤도 위의 자리 (시안 단위, 태양이 0,0). E: 타원의 각도 */
@@ -280,7 +282,9 @@ function go(to) {
   if (to === here) return;
   sound.touched(); sound.effect('pop');
   open(to);
-  if (late.hidden) say(0);            // 달님이 떴으면 잘 시간 말이 먼저다
+  if (!late.hidden) return;           // 달님이 떴으면 잘 시간 말이 먼저다
+  say(0);
+  if (!ENGLISH && !nameView.hidden) sound.add(callName(here.name), flipName);   // 말이 끝나면 이름을 영어로도 불러 준다
 }
 
 function open(to) {
@@ -307,7 +311,8 @@ function open(to) {
     g.clearRect(0, 0, SIZE, SIZE);
     if (planet) g.drawImage(thumbs[PLANETS.indexOf(follower)], 0, 0); else drawIcon(g, follower);
   }
-  if (!nameView.hidden) { nameView.src = `media/name-${here.id}.png`; nameView.alt = [here.name, here.dates].filter(Boolean).join(' '); nameView.decode().then(layout, () => {}); }
+  clearTimeout(nameTimer);
+  if (!nameView.hidden) writeName(ENGLISH);
   if (scene) { finger = null; scene.start(api); }
   settle();
   if (planet) {
@@ -319,7 +324,7 @@ function open(to) {
     canvas.getAnimations().forEach((x) => x.cancel());
   }
   show(0);
-  sound.ready(here.lines);
+  sound.ready([...here.lines.map(tr), ...(nameView.hidden ? [] : [callName(here.name)])]);
   layout();
   if (came) {
     const k = came.r * scale / radius;
@@ -345,7 +350,7 @@ MAP.gates.forEach(([id, name]) => {
   const v = document.createElement('button');
   v.className = id;
   v.setAttribute('aria-label', name + ' 보러 가기');
-  v.append(image('gate-' + id, ''), image('gate-word-' + id, ''));
+  v.append(image('gate-' + id, ''), words('gate-word-' + id, ''));
   v.addEventListener('click', () => go(id === 'zodiac' ? ZODIAC : NEBULA));
   gates.append(v);
 });
@@ -358,7 +363,7 @@ next.addEventListener('click', () => go(follower));
 const pictures = { sun: sunPicture, moon: image('moon', ''), river: image('hill-milkyway', ''), spiral: image('spiral', '') };
 const closeUp = Object.assign(document.createElement('canvas'), { width: 1500, height: 1500 });
 const arts = {};                      // 들어갈 때 받는 그림
-const api = { pictures, art: (n, kind = 'png') => (arts[n] ??= Object.assign(new Image(), { onload: () => wakeScene(), src: `media/${n}.${kind}` })),
+const api = { pictures, art: (n, kind = 'png') => (arts[n] ??= Object.assign(new Image(), { onload: () => wakeScene(), src: n === 'title-goodnight' || n === 'zzz' ? wordArt(n) : `media/${n}.${kind}` })),
   view: () => { const [x, y] = sceneAt; return [-x / scale, -y / scale, (innerWidth - x) / scale, (innerHeight - y) / scale]; },   // 화면 끝의 시안 좌표
   face: (id) => thumbs[PLANETS.findIndex((p) => p.id === id)],
   close: (id) => { drawThumb(PLANETS.find((p) => p.id === id), closeUp, 1); return closeUp; },   // 크게 볼 때 쓰는 또렷한 그림
@@ -426,25 +431,27 @@ const spot = (e) => [(e.clientX - sceneAt[0]) / scale, (e.clientY - sceneAt[1]) 
 sceneView.addEventListener('pointerdown', (e) => {
   if (e.button > 0 || (finger && !e.isPrimary)) return;
   const [x, y] = spot(e);
-  finger = { id: e.pointerId, x, y, x0: x, y0: y, t: performance.now(), moved: false };
+  finger = { id: e.pointerId, x, y, x0: x, y0: y, t: performance.now(), moved: false, name: onName(e.clientX, e.clientY) };
   sound.touched();
   try { sceneView.setPointerCapture(e.pointerId); } catch {}
-  scene.press(x, y);
+  if (!finger.name) scene.press(x, y);
   wakeScene();
 });
 sceneView.addEventListener('pointermove', (e) => {
   if (finger?.id !== e.pointerId) return;
   const [x, y] = spot(e), now = performance.now();
   if (!finger.moved && Math.hypot(x - finger.x0, y - finger.y0) < 18) return;
+  if (finger.name) { finger.name = false; scene.press(finger.x0, finger.y0); }   // 이름 위에서 밀기 시작했으면 놀이다
   finger.moved = true;
   scene.drag(x, y, x - finger.x, y - finger.y, (now - finger.t) / 1000);
   Object.assign(finger, { x, y, t: now });
 });
 function liftFinger(e, real) {
   if (finger?.id !== e.pointerId) return;
-  const { moved } = finger, [x, y] = spot(e);
+  const { moved, name } = finger, [x, y] = spot(e);
   finger = null;
   if (real) sound.touched();
+  if (name) { if (real) sayName(); return; }
   scene.release(x, y, real && !moved, real);
   wakeScene();
 }
@@ -606,10 +613,14 @@ function checkLate() {
   late.hidden = !show;
   if (show) sayLate();
 }
-function sayLate() { sound.say(LATE); }
+function sayLate() { sound.say(tr(LATE)); }
 setInterval(() => { if (!document.hidden) settle(); }, 1000);
 $('late-moon').addEventListener('click', () => go(BED));
 
+if (ENGLISH) {                         // index.html에 적힌 글자 그림
+  document.documentElement.lang = 'en';
+  late.children[0].src = wordArt('late-0'); late.children[2].src = wordArt('late-1'); lockWord.src = wordArt('lock');
+}
 for (const [k] of Object.entries(sound.on)) sound.on[k] = settings.sound(k);
 const refreshAdult = buildAdult(adult, {
   changed: (k, on) => { sound.turn(k, on); sound.touched(); sound.effect('pop'); },
@@ -642,12 +653,31 @@ let teller = MAP;                     // 지금 보이는 말의 주인. 보통�
 const shown = (i) => i === line && teller === here;
 function show(i, whose = here) {
   line = i; teller = whose;
-  lineView.src = `media/${whose === PAL && planet?.fg !== '#FFFFFF' ? 'pal-dark' : whose.id}-${i}.png`;
-  lineView.alt = whose.lines[i];
+  lineView.src = wordArt(`${whose === PAL && planet?.fg !== '#FFFFFF' ? 'pal-dark' : whose.id}-${i}`);
+  lineView.alt = tr(whose.lines[i]);
   lineView.decode().then(layout, () => {});
 }
-function say(i, whose = here) { sound.say(whose.lines[i]); if (whose === BED && i === 1) night(); }
+function say(i, whose = here) { sound.say(tr(whose.lines[i])); if (whose === BED && i === 1) night(); }
 function tell(i, whose = here) { if (i !== line || whose !== teller) show(i, whose); say(i, whose); }
+// 이름을 누르면 영어로 불러 주고, 글자도 잠깐 영어로 바뀐다
+let nameTimer = 0;
+function writeName(english) {
+  nameView.src = wordArt('name-' + here.id, english);
+  nameView.alt = english ? callName(here.name).slice(0, -1) : [here.name, here.dates].filter(Boolean).join(' ');
+  nameView.decode().then(layout, () => {});
+}
+function flipName() {
+  nameView.animate([{ scale: 1 }, { scale: 1.12 }, { scale: 1 }], { duration: 500, easing: 'ease-in-out' });
+  if (ENGLISH) return;
+  clearTimeout(nameTimer); writeName(true);
+  nameTimer = setTimeout(() => { if (!nameView.hidden) writeName(false); }, 2600);
+}
+function onName(x, y) {
+  if (nameView.hidden) return false;
+  const r = nameView.getBoundingClientRect(), pad = r.height * 0.2;    // 그림의 위아래는 빈 곳이다
+  return x > r.left && x < r.right && y > r.top + pad && y < r.bottom - pad;
+}
+function sayName() { sound.effect('pop'); sound.hush(); sound.add(callName(here.name), flipName); }
 /** 엄마 아빠가 녹음해 둔 "잘 자"가 있으면 이어서 들려준다. */
 async function night() {
   const turn = sound.round;
@@ -718,7 +748,7 @@ function lift(e, real) {
   if (down.size) return;
   if (real) sound.touched();         // 전화 등으로 끊긴 소리는 손을 뗄 때만 다시 켤 수 있다
   if (far <= radius * 0.07) {
-    if (real && !catchPal(e.clientX, e.clientY, now) && onPlanet) tap(now);
+    if (!real || catchPal(e.clientX, e.clientY, now)) {} else if (onName(e.clientX, e.clientY)) sayName(); else if (onPlanet) tap(now);
   } else if (real) {
     const recent = trail.filter((s) => now - s.t < 90);
     const time = Math.max(0.03, (now - (recent[0]?.t ?? now)) / 1000);

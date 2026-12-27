@@ -1,15 +1,16 @@
 // 동그랗게 늘어놓고 고르는 화면. 생일 별자리가 쓰고, 성운 정원도 같이 쓴다. place.ring: 동그라미 크기와 이름표 높이, spots: 자리를 직접 정할 때, title: 제목 자리
 // 그림은 media/medal-*.png, 이름표는 media/label-*.png, 가운데 제목은 media/name-*.png
+import { wordArt } from './english.js';
 export function buildRing(root, place, items, pick) {
   const { size: D, label: L, spots, title: head } = place.ring, X = 683, Y = 425, RX = 555, RY = 383 - D / 2, picture = (src) => Object.assign(new Image(), { src: `media/${src}.png`, alt: '', draggable: false });
-  const title = picture('name-' + place.id);
+  const words = (src) => Object.assign(picture(src), { src: wordArt(src) }), title = words('name-' + place.id);
   root.append(title);
   // 타원 위에서 사이가 똑같도록 길이를 재어 나눈다
   const at = (u) => [X + RX * Math.sin(u), Y - RY * Math.cos(u)], N = 720, path = [0];
   for (let i = 1; i <= N; i++) { const [a, b] = at((i - 1) / N * 2 * Math.PI), [c, d] = at(i / N * 2 * Math.PI); path.push(path[i - 1] + Math.hypot(c - a, d - b)); }
   const views = items.map((item, i) => {
     const goal = (i + 0.5) / items.length * path[N], [x, y] = spots?.[i] ?? at(path.findIndex((l) => l >= goal) / N * 2 * Math.PI);
-    const view = document.createElement('button'), label = picture('label-' + item.id);
+    const view = document.createElement('button'), label = words('label-' + item.id);
     view.className = 'round'; view.dataset.id = item.id;
     view.setAttribute('aria-label', [item.name, item.dates].filter(Boolean).join(' '));
     view.append(spots ? Object.assign(document.createElement('canvas'), { width: 560, height: 560 }) : picture('medal-' + item.id));   // 놀이 그림은 행성을 다 받은 뒤 app.js가 그린다
