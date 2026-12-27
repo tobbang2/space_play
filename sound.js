@@ -5,10 +5,14 @@ const speech = window.speechSynthesis;
 export class Sound {
   clips = {};
   talking = null;
+  on = { voice: true, fx: true, music: true };   // 어른 방에서 켜고 끈다
+  bed = false;
+  /** 지금 알맞은 배경음 크기 */
+  get level() { return !this.on.music ? 0 : this.talking ? SOFT : this.bed ? 0.3 : LOUD; }
 
   constructor() {
     // 소리 파일은 미리 받아 두고, 풀기는 첫 손길 뒤에 한다
-    this.files = ['tok', 'pop', 'ice', 'hit', 'whoosh', 'twinkle', 'blow', 'roll', 'music'].map((n) => [n, fetch(`media/${n}.wav`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).catch(() => null)]);
+    this.files = ['tok', 'pop', 'ice', 'hit', 'whoosh', 'twinkle', 'blow', 'roll', 'star', 'done', 'sleep', 'lull', 'music'].map((n) => [n, fetch(`media/${n}.wav`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).catch(() => null)]);
   }
 
   /** 반드시 화면을 누른 그 순간에 부른다. 브라우저는 그 전까지 소리를 막는다. */
@@ -23,7 +27,7 @@ export class Sound {
     for (const [name, file] of this.files) file.then(async (data) => {
       if (!data) return;
       this.clips[name] = await this.ctx.decodeAudioData(data);
-      if (name === 'music') { const s = this.source(name, this.music); s.loop = true; s.start(); }
+      if (name === 'music') { const s = this.tune = this.source(name, this.music); s.loop = true; s.playbackRate.value = this.bed ? 0.6 : 1; s.start(); }
     }).catch(() => {});
     if (speech) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speech.speak(u); }
   }
@@ -46,7 +50,7 @@ export class Sound {
   touched() {
     if (!this.ctx) return;
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
-    if (!this.playing) { this.playing = true; this.fade(this.talking ? SOFT : LOUD, 0.6); }
+    if (!this.playing) { this.playing = true; this.fade(this.level, 0.6); }
     clearTimeout(this.idle); clearTimeout(this.sleep);
     this.idle = setTimeout(() => {
       this.playing = false;
@@ -55,11 +59,12 @@ export class Sound {
     }, 45000);
   }
 
-  effect(name) { if (this.clips[name]) this.source(name, this.ctx.destination).start(); }
+  /** rate: 1보다 크면 높은 소리 */
+  effect(name, rate = 1) { if (!this.clips[name] || !this.on.fx) return; const s = this.source(name, this.ctx.destination); s.playbackRate.value = rate; s.start(); }
 
   say(text) {
     this.hush();
-    if (!speech || !this.ctx) return;
+    if (!speech || !this.ctx || !this.on.voice) return;
     this.pending = setTimeout(() => {
       const u = this.talking = new SpeechSynthesisUtterance(text);
       u.lang = 'ko-KR';
@@ -68,7 +73,7 @@ export class Sound {
       u.rate = 0.85; u.pitch = 1.15;
       u.onend = u.onerror = () => this.ended(u);
       this.guard = setTimeout(() => this.ended(u), 9000);   // 끝났다는 신호가 안 올 때도 있다
-      if (this.playing) this.fade(SOFT, 0.2);
+      if (this.playing) this.fade(this.level, 0.2);
       speech.speak(u);
     }, 350);
   }
@@ -77,13 +82,26 @@ export class Sound {
     if (u !== this.talking) return;
     this.talking = null;
     clearTimeout(this.guard);
-    if (this.playing) this.fade(LOUD, 0.4);
+    if (this.playing) this.fade(this.level, 0.4);
   }
 
   hush() {
     clearTimeout(this.pending); clearTimeout(this.guard);
     this.talking = null;
     if (speech && (speech.speaking || speech.pending)) speech.cancel();
+  }
+
+  /** 잘 자 화면에서는 배경음이 느리고 낮고 작아진다 */
+  mood(bed) {
+    if (bed === this.bed) return;
+    this.bed = bed;
+    if (this.tune) { const r = this.tune.playbackRate, t = this.ctx.currentTime; r.cancelScheduledValues(t); r.setValueAtTime(r.value, t); r.linearRampToValueAtTime(bed ? 0.6 : 1, t + 1.2); }
+    if (this.playing) this.fade(this.level, 1.2);
+  }
+  turn(kind, on) {
+    this.on[kind] = on;
+    if (kind === 'voice' && !on) this.hush();
+    if (this.playing) this.fade(this.level, 0.3);
   }
 
   stopAll() {
