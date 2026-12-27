@@ -6,7 +6,7 @@ import { ZODIAC, SIGNS } from './zodiac.js';
 import { NEBULA, CLOUDS } from './nebula.js';
 import { buildRing } from './ring.js';
 import { PLAY, GAMES } from './games.js';
-import { BED } from './bed.js';
+import { BED, LATE } from './bed.js';
 import { settings, buildAdult } from './adult.js';
 import { SCENES as SKY, drawTail, drawIce, drawStar } from './scenes.js';
 
@@ -314,6 +314,7 @@ function open(to) {
     canvas.getAnimations().forEach((x) => x.cancel());
   }
   show(0);
+  sound.ready(here.lines);
   layout();
   if (came) {
     const k = came.r * scale / radius;
@@ -460,7 +461,7 @@ function checkLate() {
   late.hidden = !show;
   if (show) sayLate();
 }
-function sayLate() { sound.say('이제 잘 시간이야. 달님을 콕 눌러 줘.'); }
+function sayLate() { sound.say(LATE); }
 setInterval(() => { if (!document.hidden) settle(); }, 1000);
 $('late-moon').addEventListener('click', () => go(BED));
 

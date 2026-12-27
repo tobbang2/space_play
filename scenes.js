@@ -245,7 +245,7 @@ const comet = {
 };
 
 // 생일 별자리 12개. 그림은 1366×700 자리에 맞춰 그려 두었다
-const signs = SIGNS.map((s) => linking(s, STARS[s.id].stars, STARS[s.id].links, { steps: 6, end: 1, move: s.move, picture: (g, k, api) => { const i = api.art('fig-' + s.id); if (i.naturalWidth) g.drawImage(i, 0, 0, 1366, 700); } }));
+const signs = SIGNS.map((s) => linking(s, STARS[s.id].stars, STARS[s.id].links, { steps: 6, end: 1, move: s.move, picture: (g, k, api) => { const i = api.art('fig-' + s.id, 'webp'); if (i.naturalWidth) g.drawImage(i, 0, 0, 1366, 700); } }));
 
 // MARK: 성운. 누르면 닮은 모양이 선으로 그려지고, 한 번 더 누르면 별이 반짝인다. 구름을 문지르면 반짝이가 나온다
 

@@ -1,3 +1,4 @@
+// 말은 녹음(media/voice)이 있으면 녹음으로, 없으면 기기의 목소리로 한다.
 // 소리 규칙: 효과음이 먼저, 말은 0.35초 뒤. 새 말은 앞의 말을 끊고, 말하는 동안 배경음은 작아진다.
 const LOUD = 0.5, SOFT = 0.12;
 const speech = window.speechSynthesis;
@@ -14,6 +15,21 @@ export class Sound {
     // 소리 파일은 미리 받아 두고, 풀기는 첫 손길 뒤에 한다
     this.files = ['tok', 'pop', 'ice', 'hit', 'whoosh', 'twinkle', 'blow', 'roll', 'star', 'done', 'sleep', 'lull', 'music'].map((n) => [n, fetch(`media/${n}.wav`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).catch(() => null)]);
   }
+
+  // 녹음 목록 { 말: 파일 이름 }. tools/make_voice.mjs가 만든다. 말을 고치면 목록에 없는 말이 되어 저절로 기기 목소리로 읽는다
+  voices = fetch('media/voice/list.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  takes = {};
+  /** 녹음 하나를 받아 둔다. 없거나 못 받으면 null */
+  take(text) {
+    return this.takes[text] ??= this.voices.then(async (list) => {
+      if (!Object.hasOwn(list, text)) return null;
+      const r = await fetch('media/voice/' + list[text]);
+      if (!r.ok) throw new Error(text);
+      return r.arrayBuffer();
+    }).catch(() => { delete this.takes[text]; return null; });
+  }
+  /** 곧 할 말의 녹음을 미리 받는다 */
+  ready(lines) { for (const text of lines) this.take(text); }
 
   /** 반드시 화면을 누른 그 순간에 부른다. 브라우저는 그 전까지 소리를 막는다. */
   unlock() {
@@ -64,18 +80,39 @@ export class Sound {
 
   say(text) {
     this.hush();
-    if (!speech || !this.ctx || !this.on.voice) return;
-    this.pending = setTimeout(() => {
-      const u = this.talking = new SpeechSynthesisUtterance(text);
-      u.lang = 'ko-KR';
-      const v = speech.getVoices().find((v) => v.lang.replace('_', '-') === 'ko-KR' && v.localService);
-      if (v) u.voice = v;
-      u.rate = 0.85; u.pitch = 1.15;
-      u.onend = u.onerror = () => this.ended(u);
-      this.guard = setTimeout(() => this.ended(u), 9000);   // 끝났다는 신호가 안 올 때도 있다
-      if (this.playing) this.fade(this.level, 0.2);
-      speech.speak(u);
+    if (!this.ctx || !this.on.voice) return;
+    const turn = this.asked = {};      // 기다리는 사이에 다른 말이 시작되면 그만둔다
+    // 받는 데 너무 오래 걸리면 기다리지 않고 기기 목소리로 읽는다
+    const clip = Promise.race([this.take(text), new Promise((ok) => setTimeout(ok, 1500, null))])
+      .then((data) => data && this.ctx.decodeAudioData(data.slice(0))).catch(() => null);
+    this.pending = setTimeout(async () => {
+      const sound = await clip;
+      if (this.asked !== turn) return;
+      if (sound) this.play(sound); else this.read(text);
+      if (this.talking && this.playing) this.fade(this.level, 0.2);
     }, 350);
+  }
+
+  /** 녹음을 튼다 */
+  play(clip) {
+    const s = this.talking = this.ctx.createBufferSource();
+    s.buffer = clip;
+    s.connect(this.ctx.destination);
+    s.onended = () => this.ended(s);
+    s.start();
+  }
+
+  /** 기기의 목소리로 읽는다 */
+  read(text) {
+    if (!speech) return;
+    const u = this.talking = new SpeechSynthesisUtterance(text);
+    u.lang = 'ko-KR';
+    const v = speech.getVoices().find((v) => v.lang.replace('_', '-') === 'ko-KR' && v.localService);
+    if (v) u.voice = v;
+    u.rate = 0.85; u.pitch = 1.15;
+    u.onend = u.onerror = () => this.ended(u);
+    this.guard = setTimeout(() => this.ended(u), 9000);   // 끝났다는 신호가 안 올 때도 있다
+    speech.speak(u);
   }
 
   ended(u) {
@@ -87,7 +124,9 @@ export class Sound {
 
   hush() {
     clearTimeout(this.pending); clearTimeout(this.guard);
-    this.talking = null;
+    const was = this.talking;
+    this.talking = this.asked = null;
+    if (was instanceof AudioBufferSourceNode) was.stop();
     if (speech && (speech.speaking || speech.pending)) speech.cancel();
   }
 

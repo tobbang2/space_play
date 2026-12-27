@@ -10,6 +10,7 @@ function dim(id, face) {
   g.drawImage(face, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgb(16 20 62 / .66)'; g.fillRect(0, 0, c.width, c.height);
   return c;
 }
+export const LATE = '이제 잘 시간이야. 달님을 콕 눌러 줘.';   // 놀이 시간이 끝났을 때
 export const BED = {
   id: 'goodnight', name: '잘 자', bg: '#10173F', dots: '#8C97DA', plain: true,
   lines: ['행성을 톡톡, 재워 줄까?', '쿨쿨, 모두 잠들었어. 내일 또 만나자.', ...BEDS.map(([, call]) => `잘 자, ${call}.`)],
