@@ -1,11 +1,11 @@
 import { Globe } from './globe.js';
 import { Sound } from './sound.js';
-import { PLANETS, MAP } from './planets.js';
+import { PLANETS, SUN, MAP } from './planets.js';
 
 // 자리는 시안(1366×1024) 기준
 const NOTCH = 40 * Math.PI / 180, FULL = 2 * Math.PI, FLIGHT = 320;
 const $ = (id) => document.getElementById(id);
-const sky = $('sky'), canvas = $('globe'), hint = $('hint'), nameView = $('name'), lineView = $('line'), speaker = $('speaker'), start = $('start'), home = $('home'), next = $('next'), map = $('map');
+const sky = $('sky'), canvas = $('globe'), hint = $('hint'), nameView = $('name'), lineView = $('line'), speaker = $('speaker'), start = $('start'), home = $('home'), next = $('next'), map = $('map'), orbits = $('orbits');
 
 const sound = new Sound();
 const image = (src, alt) => Object.assign(new Image(), { src: `media/${src}.png`, alt });
@@ -18,25 +18,18 @@ let frame = 0, last = 0;
 
 function layout() {
   const w = innerWidth, h = innerHeight, s = scale = Math.min(w / 1366, h / 1024), left = (w - 1366 * s) / 2, dpr = Math.min(devicePixelRatio || 1, 2);
-  for (const c of [sky, canvas]) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  for (const c of [sky, canvas, orbits]) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  if (planet) { middle = [left + planet.center[0] * s, h / 2 - (512 - planet.center[1]) * s]; radius = planet.radius * s; }
   drawSky(w, h, dpr);
   const box = (v, x, y, d) => Object.assign(v.style, { width: d * s + 'px', height: d * s + 'px', left: left + (x - d / 2) * s + 'px', top: h / 2 + (y - 512 - d / 2) * s + 'px' });
   const edge = (v, x, up, d) => Object.assign(v.style, { width: d * s + 'px', height: d * s + 'px', left: left + (x - d / 2) * s + 'px', top: h - (up + d / 2) * s + 'px' });
   edge(speaker, 120, 80, 120);
   edge(next, 1244, 122, 176);
   Object.assign(home.style, { width: 112 * s + 'px', height: 112 * s + 'px', left: left + 36 * s + 'px', top: 36 * s + 'px' });
-  MAP.places.forEach(([x, y, r], i) => {
-    const b = map.children[i], half = r * (PLANETS[i].rim?.[1] ?? 1);
-    box(b, x, y, Math.max(150, half * 2));
-    b.firstChild.style.width = half * 2 * THUMB * s + 'px';
-    b.lastChild.style.height = 92 * s + 'px';
-    b.lastChild.style.top = `calc(50% + ${(PLANETS[i].id === 'saturn' ? r * 1.12 : half) * s}px)`;
-  });
+  layoutMap(w, h, s, dpr);
   const place = (v, x, up) => { v.style.width = v.naturalWidth / 2 * s + 'px'; v.style.transform = `translate(${left + x * s}px, ${h - up * s}px) translateY(-50%)`; };
   place(lineView, 206, 80);
   if (!planet) return;
-  middle = [left + planet.center[0] * s, h / 2 - (512 - planet.center[1]) * s];
-  radius = planet.radius * s;
   place(nameView, 80, 282);
   const [hx, hy] = planet.hint ?? [0, planet.radius * 0.62];
   Object.assign(hint.style, { width: 250 * s + 'px', height: 80 * s + 'px', transform: `translate(${middle[0] + (hx - 125) * s}px, ${middle[1] + (hy - 40) * s}px) rotate(${-planet.roll}deg)` });
@@ -51,31 +44,182 @@ function drawSky(w, h, dpr) {
   g.globalAlpha = 0.85;
   g.fillStyle = (planet ?? MAP).dots;
   for (let i = 0; i < 60; i++) { const x = next() * w, y = next() * h, r = 1.4 + next() ** 3 * 4.6; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  if (planet) drawHome(g, scale);
+}
+
+/** 행성 화면의 배경: 왼쪽의 태양과, 이 행성이 지나는 궤도. 태양에서 멀수록 태양이 작게 보인다. */
+function drawHome(g, s) {
+  const r = [185, 125, 92, 70, 42, 32, 24, 18][PLANETS.indexOf(planet)] * s, x = middle[0] - (planet.center[0] - 62) * s - Math.max(0, r - 60 * s), y = middle[1], rx = middle[0] - x;
+  g.globalAlpha = 0.6;
+  g.strokeStyle = planet.dots; g.lineWidth = 4 * s;
+  g.beginPath(); g.ellipse(x, y, rx, rx * 0.3, 0, 0, 7); g.stroke();
+  g.globalAlpha = 1;
+  const halo = g.createRadialGradient(x, y, r * 0.8, x, y, r * 2);
+  halo.addColorStop(0, 'rgb(255 190 70 / .7)'); halo.addColorStop(1, 'rgb(255 160 50 / 0)');
+  g.fillStyle = halo; g.beginPath(); g.arc(x, y, r * 2, 0, 7); g.fill();
+  g.drawImage(sunPicture, x - r * THUMB, y - r * THUMB, 2 * r * THUMB, 2 * r * THUMB);
 }
 
 // MARK: 우주 지도와 행성 사이를 오가기
 
-const THUMB = 1.04;                  // 작은 그림 둘레의 여백
-/** 행성마다 작은 그림을 한 번 그려 지도와 다음 단추에 쓴다. */
-const thumbs = PLANETS.map((p) => Object.assign(document.createElement('canvas'), { width: 560, height: 560 }));
-function drawThumb(i) {
-  const p = PLANETS[i], size = 560;
-  canvas.width = canvas.height = size;
-  globe.center = [size / 2, size / 2];
-  globe.radius = size / 2 / THUMB / (p.rim?.[1] ?? 1);
+const THUMB = 1.04, SIZE = 560;       // 작은 그림 둘레의 여백과 크기
+const small = () => Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE });
+const thumbs = PLANETS.map(small), sunPicture = small();   // 다음 단추와 배경에 쓰는 작은 그림
+/** 작은 그림을 한 번 그려 둔다. even이면 그늘 없이 그린다(지도에서는 태양 반대쪽에 그늘을 따로 얹는다). */
+function drawThumb(p, to, even) {
+  canvas.width = canvas.height = SIZE;
+  globe.center = [SIZE / 2, SIZE / 2];
+  globe.radius = SIZE / 2 / THUMB / (p.rim?.[1] ?? 1);
   globe.show(p);
+  globe.even = even;
   globe.t = p.id === 'mars' ? 1 : 0;   // 화성은 먼지 없는 얼굴이 알아보기 쉽다
   globe.draw(performance.now());
-  thumbs[i].getContext('2d').drawImage(canvas, 0, 0);
+  const g = to.getContext('2d');
+  g.clearRect(0, 0, SIZE, SIZE);
+  g.drawImage(canvas, 0, 0);
 }
 
-for (const [i, p] of PLANETS.entries()) {
-  const b = Object.assign(document.createElement('button'), { disabled: true });
-  b.setAttribute('aria-label', p.name);
-  b.append(thumbs[i], Object.assign(image('name-' + p.id, ''), { draggable: false }));
-  b.addEventListener('click', () => go(p));
-  map.append(b);
+// MARK: 우주 지도. 행성들이 태양 둘레를 돈다
+
+const make = (name, ...inside) => { const b = document.createElement('button'); b.setAttribute('aria-label', name); b.append(...inside); map.append(b); return b; };
+const halo = Object.assign(document.createElement('i'), { className: 'halo' }), sunButton = make(SUN.name, halo, small());
+/** 왼쪽에서 빛을 받는 공의 그늘. 지도에서 태양 쪽으로 돌려 쓴다. */
+function drawShade(c) {
+  const g = c.getContext('2d'), r = SIZE / 2, f = g.createRadialGradient(r * 0.24, r, r * 0.8, r * 0.24, r, r * 1.85);
+  f.addColorStop(0, 'rgb(14 10 48 / 0)'); f.addColorStop(1, 'rgb(14 10 48 / .75)');
+  g.fillStyle = f; g.beginPath(); g.arc(r, r, r, 0, 7); g.fill();
+  return c;
 }
+const shade = drawShade(small());
+/** 지도의 행성 하나를 그린다. 밝은 쪽이 태양을 본다. */
+function drawFace(b, toward) {
+  const c = b.face, n = c.width, g = c.getContext('2d'), r = n / 2 / THUMB / (b.p.rim?.[1] ?? 1);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, n, n);
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(b.picture, 0, 0, n, n);
+  g.translate(n / 2, n / 2);
+  g.rotate(toward + Math.PI);
+  g.drawImage(shade, -r, -r, 2 * r, 2 * r);
+  b.lit = toward;
+}
+const bodies = PLANETS.map((p, i) => {
+  const [far, r, from, years] = MAP.orbits[i], picture = small(), face = document.createElement('canvas'), name = Object.assign(image('name-' + p.id, ''), { draggable: false });
+  // 진짜 빠르기 차이는 700배쯤이라 줄였다. 수성은 45초, 해왕성은 7분쯤에 한 바퀴
+  return { p, far, r, a: from * Math.PI / 180, pace: FULL / 45 * (0.24 / years) ** 0.35, picture, face, lit: NaN, name, x: 0, y: 0, view: make(p.name, face, name) };
+});
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let mapMiddle = [0, 0], mapFrame = 0, mapLast = 0, grab = null, rush = 0, mapNotch = 0;
+
+function layoutMap(w, h, s, dpr) {
+  mapMiddle = [w / 2 + (MAP.center[0] - 683) * s, h / 2 + (MAP.center[1] - 512) * s];
+  const [x, y] = mapMiddle, g = orbits.getContext('2d'), wide = (v, d) => { v.style.width = v.style.height = d * s + 'px'; };
+  g.scale(dpr, dpr);
+  g.strokeStyle = '#8FA2EE'; g.lineWidth = Math.max(1, 2.5 * s); g.globalAlpha = 0.55;
+  for (const b of bodies) { g.beginPath(); g.ellipse(x, y, b.far * s, b.far * s * MAP.flat, 0, 0, 7); g.stroke(); }
+  sunButton.style.transform = `translate(${x}px, ${y}px)`;
+  sunButton.style.zIndex = 1000;
+  wide(halo, MAP.sun * 4.4);
+  wide(sunButton.lastChild, MAP.sun * 2 * THUMB);
+  for (const b of bodies) {
+    const d = b.r * 2 * THUMB * (b.p.rim?.[1] ?? 1);
+    wide(b.face, d);
+    b.face.width = b.face.height = Math.ceil(d * 1.16 * s * dpr);
+    b.lit = NaN;
+    b.name.style.height = 66 * s + 'px';
+    b.name.style.top = (b.r * (b.p.id === 'uranus' ? 1.5 : 1.12) + 25) * s + 'px';
+  }
+  arrange();
+}
+
+function arrange() {
+  for (const b of bodies) {
+    const near = -Math.sin(b.a), k = 1 + 0.16 * near;   // 앞쪽에 오면 조금 커진다
+    b.x = mapMiddle[0] + b.far * scale * Math.cos(b.a);
+    b.y = mapMiddle[1] + b.far * scale * MAP.flat * near;
+    b.view.style.transform = `translate(${b.x}px, ${b.y}px) scale(${k})`;
+    b.view.style.zIndex = Math.round(1000 + near * b.far);
+const toward = Math.atan2(mapMiddle[1] - b.y, mapMiddle[0] - b.x);
+    if (!(Math.abs(toward - b.lit) < 0.03)) drawFace(b, toward);
+  }
+}
+
+/** 시간을 흘려보낸다. 가까운 행성일수록 많이 움직인다. */
+function pass(seconds) { for (const b of bodies) b.a = (b.a + b.pace * seconds) % FULL; }
+
+function wakeMap() { if (!mapFrame && !planet) { mapLast = 0; mapFrame = requestAnimationFrame(tickMap); } }
+function tickMap(now) {
+  mapFrame = 0;
+  if (planet) return;
+  const dt = mapLast ? Math.min(0.05, (now - mapLast) / 1000) : 0;
+  mapLast = now;
+  if (!grab?.moved) {
+    pass((calm.matches ? 0 : dt) + rush * dt);
+    rush *= Math.exp(-1.7 * dt);
+    if (Math.abs(rush) < 0.3) rush = 0;
+  }
+  arrange();
+  if (!calm.matches || grab || rush) wakeMapAgain();
+}
+const wakeMapAgain = () => { mapFrame = requestAnimationFrame(tickMap); };
+
+/** 손가락 자리를 궤도 위의 각도와 거리로 바꾼다. */
+function onOrbit(e) { const x = (e.clientX - mapMiddle[0]) / scale, y = -(e.clientY - mapMiddle[1]) / scale / MAP.flat; return { a: Math.atan2(y, x), far: Math.hypot(x, y) }; }
+
+map.addEventListener('pointerdown', (e) => {
+  if (e.button > 0 || (grab && !e.isPrimary)) return;
+  const { a, far } = onOrbit(e);
+  // 손가락에서 가장 가까운 궤도의 행성이 손가락을 따라온다
+  const body = bodies.reduce((m, b) => (Math.abs(b.far - far) < Math.abs(m.far - far) ? b : m));
+  grab = { id: e.pointerId, a, body, x: e.clientX, y: e.clientY, moved: false, sum: 0, told: false, trail: [] };
+  rush = 0;
+  sound.touched();
+  try { map.setPointerCapture(e.pointerId); } catch {}
+  wakeMap();
+});
+map.addEventListener('pointermove', (e) => {
+  if (grab?.id !== e.pointerId) return;
+  const { a, far } = onOrbit(e);
+  if (!grab.moved && Math.hypot(e.clientX - grab.x, e.clientY - grab.y) < 16) return;
+  if (!grab.moved) { grab.moved = true; grab.a = a; }
+  let step = a - grab.a;
+  step -= FULL * Math.round(step / FULL);
+  grab.a = a;
+  if (far < MAP.sun) return;           // 태양 한가운데에서는 각도가 홱 바뀐다
+  const seconds = Math.max(-0.35, Math.min(0.35, step)) / grab.body.pace, now = performance.now();
+  pass(seconds);
+  grab.trail = grab.trail.filter((s) => now - s.t < 90);
+  grab.trail.push({ t: now, seconds });
+  grab.sum += step;
+  const k = Math.floor(grab.sum / NOTCH);
+  if (k !== mapNotch) { mapNotch = k; sound.effect('tok'); }
+  if (!grab.told && Math.abs(grab.sum) > NOTCH) { grab.told = true; if (line !== 1) tell(1); }
+});
+function letGo(e, real) {
+  if (grab?.id !== e.pointerId) return;
+  const { moved, trail } = grab, now = performance.now();
+  grab = null; mapNotch = 0;
+  if (!real) return;
+  sound.touched();
+  if (moved) {
+    const recent = trail.filter((s) => now - s.t < 90);
+    if (recent.length) rush = Math.max(-60, Math.min(60, recent.reduce((n, s) => n + s.seconds, 0) / Math.max(0.03, (now - recent[0].t) / 1000)));
+    return wakeMap();
+  }
+  // 움직이는 작은 행성도 쉽게 잡히도록 가장 가까운 것을 고른다
+  const reach = (x, y, r) => Math.hypot(e.clientX - x, e.clientY - y) - r * scale;
+  const best = bodies.map((b) => ({ d: reach(b.x, b.y, b.r), go: () => go(b.p) })).concat({ d: reach(...mapMiddle, MAP.sun), go: touchSun }).sort((m, n) => m.d - n.d)[0];
+  if (best.d < Math.max(24, 45 * scale)) best.go();
+}
+map.addEventListener('pointerup', (e) => letGo(e, true));
+map.addEventListener('pointercancel', (e) => letGo(e, false));
+
+function touchSun() {
+  sound.touched(); sound.effect('whoosh'); tell(2);
+  sunButton.lastChild.animate([{ scale: 1 }, { scale: 1.22 }, { scale: 1 }], { duration: 700, easing: 'ease-in-out' });
+}
+sunButton.addEventListener('click', touchSun);          // 자판으로 고를 때
+for (const b of bodies) b.view.addEventListener('click', () => go(b.p));
 
 function go(to) {
   if (to === planet) return;
@@ -85,7 +229,8 @@ function go(to) {
 }
 
 function open(to) {
-  planet = to;
+  const came = !planet && bodies.find((b) => b.p === to);   // 지도에서 왔으면 그 자리에서 커진다
+  planet = to; grab = null; rush = 0;
   speed = 0; on = false; moves = []; down.clear();
   const look = planet ?? MAP;
   document.body.style.background = look.bg;
@@ -95,7 +240,7 @@ function open(to) {
   if (planet) {
     const follower = PLANETS[(PLANETS.indexOf(planet) + 1) % PLANETS.length];
     next.setAttribute('aria-label', '다음은 ' + follower.name);
-    next.querySelector('canvas').getContext('2d').clearRect(0, 0, 560, 560);
+    next.querySelector('canvas').getContext('2d').clearRect(0, 0, SIZE, SIZE);
     next.querySelector('canvas').getContext('2d').drawImage(thumbs[PLANETS.indexOf(follower)], 0, 0);
     canvas.setAttribute('aria-label', planet.name + '. 손가락으로 밀면 돌아가요');
     cosR = Math.cos(planet.roll * Math.PI / 180); sinR = Math.sin(planet.roll * Math.PI / 180);
@@ -105,20 +250,26 @@ function open(to) {
     globe.show(planet);
     notch = Math.floor(globe.angle / NOTCH);
     canvas.getAnimations().forEach((x) => x.cancel());
-    canvas.animate([{ opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1 }], { duration: 260, easing: 'ease-out' });
   }
   show(0);
   layout();
+  if (came) {
+    const k = came.r * scale / radius;
+    canvas.style.transformOrigin = `${middle[0]}px ${middle[1]}px`;
+    canvas.animate([{ transform: `translate(${came.x - middle[0]}px, ${came.y - middle[1]}px) scale(${k})` }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.3, 0, .2, 1)' });
+  } else if (planet) canvas.animate([{ opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1 }], { duration: 260, easing: 'ease-out' });
+  else map.animate([{ opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1 }], { duration: 450, easing: 'ease-out' });
+  wakeMap();
 }
 home.addEventListener('click', () => go(null));
 next.addEventListener('click', () => go(PLANETS[(PLANETS.indexOf(planet) + 1) % PLANETS.length]));
 
 // MARK: 말
 
-const words = () => planet?.lines ?? [MAP.line];
+const words = () => (planet ?? MAP).lines;
 function show(i) {
   line = i;
-  lineView.src = planet ? `media/${planet.id}-${i}.png` : 'media/map.png';
+  lineView.src = `media/${planet?.id ?? 'map'}-${i}.png`;
   lineView.alt = words()[i];
   lineView.decode().then(layout, () => {});
 }
@@ -259,7 +410,7 @@ function tick() {
 // MARK: 켜고 끄기
 
 function pause() { speed = 0; down.clear(); sound.stopAll(); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else if (globe) wake(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else if (globe) { wake(); wakeMap(); } });
 addEventListener('pagehide', pause);
 addEventListener('resize', layout);
 
@@ -283,7 +434,9 @@ try {
   globe = new Globe(canvas);
   globe.onrestore = wake;
   // 다 받은 행성부터 지도에 나타난다
-  await Promise.all(PLANETS.map((p, i) => globe.load(p).then(() => { drawThumb(i); map.children[i].disabled = false; })));
+  await Promise.all([globe.load(SUN).then(() => { drawThumb(SUN, sunPicture, 1); sunButton.lastChild.getContext('2d').drawImage(sunPicture, 0, 0); }),
+    ...PLANETS.map((p, i) => globe.load(p).then(() => { drawThumb(p, thumbs[i], 0); drawThumb(p, bodies[i].picture, 1); bodies[i].lit = NaN; }))]);
+  arrange();
   start.disabled = false;
 } catch (e) {
   console.error(e);

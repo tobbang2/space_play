@@ -1,5 +1,5 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #22357F; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #18235F; }
 body { transition: background .3s; position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #sky, #globe { position: absolute; inset: 0; width: 100%; height: 100%; }
 #hint, #name, #line, #speaker { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
@@ -13,16 +13,24 @@ button { appearance: none; border: 0; padding: 0; margin: 0; background: none; t
 #speaker { transform-origin: 50% 50%; }
 #speaker, #home, #next { transition: scale .12s; }
 #home, #next { position: absolute; }
-#home:active, #next:active, #map button:active { scale: .92; }
+#home:active, #next:active { scale: .92; }
 #next canvas { position: absolute; inset: 12%; width: 76%; height: 76%; }
-#map button { position: absolute; transition: scale .12s; }
-#map button canvas { position: absolute; left: 50%; top: 50%; aspect-ratio: 1; translate: -50% -50%; }
-#map button img { filter: brightness(0) invert(1); max-width: none; position: absolute; left: 50%; translate: -50% 0; }
+#map, #orbits { position: absolute; inset: 0; width: 100%; height: 100%; }
+#map { touch-action: none; }
+#map button { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+#map button > * { position: absolute; translate: -50% -50%; max-width: none; }
+#map button:focus-visible { outline: none; }
+#map button:focus-visible canvas { outline: 5px solid #FFD66B; border-radius: 50%; }
+#map canvas { aspect-ratio: 1; }
+#map #orbits { aspect-ratio: auto; }
+#map button img { filter: brightness(0) invert(1); }
+#map .halo { border-radius: 50%; background: radial-gradient(circle, rgb(255 196 70 / .75) 30%, rgb(255 150 40 / .28) 48%, transparent 70%); animation: glow 4s ease-in-out infinite; }
 #start { position: absolute; inset: 0; width: 100%; height: 100%; background: rgb(45 25 80 / .45); display: grid; place-items: center; transition: opacity .35s; }
 #start .round { width: min(26vmin, 240px); aspect-ratio: 1; animation: breathe 1.8s ease-in-out infinite; }
 #start.gone { opacity: 0; pointer-events: none; }
 :focus-visible { outline: 5px solid #FFD66B; outline-offset: -5px; }
 #fail { position: absolute; inset: 0; margin: auto; height: 4em; padding: 0 16px; text-align: center; color: #fff; font: 20px/1.5 system-ui; }
 [hidden] { display: none !important; }
+@keyframes glow { 50% { scale: 1.1; } }
 @keyframes breathe { 50% { scale: 1.08; } }
-@media (prefers-reduced-motion: reduce) { #start .round { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #start .round, #map .halo { border-radius: 50%; animation: none; } }

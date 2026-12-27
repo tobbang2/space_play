@@ -1,8 +1,8 @@
 // 인터넷이 되면 늘 새 것을, 안 되거나 느리면 저장해 둔 것을 쓴다.
-const STORE = 'space-play-2';
+const STORE = 'space-play-3';
 const each = (list, f) => list.flatMap(f), PLANETS = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
 const FILES = ['./', 'style.css', 'app.js', 'globe.js', 'planets.js', 'sound.js', 'manifest.webmanifest',
-  ...[...each(PLANETS, (p) => [`${p}.jpg`, `name-${p}.png`, `${p}-0.png`, `${p}-1.png`, `${p}-2.png`]), 'map.png',
+  ...[...each(PLANETS, (p) => [`${p}.jpg`, `name-${p}.png`, `${p}-0.png`, `${p}-1.png`, `${p}-2.png`]), 'map-0.png', 'map-1.png', 'map-2.png', 'sun.jpg',
     'mercury-crater.png', 'venus-ground.jpg', 'earth-night.jpg', 'earth-cloud.png', 'mars-dust.jpg', 'saturn-ring.png', 'uranus-ring.png', 'neptune-cloud.png',
     ...each(['tok', 'pop', 'ice', 'hit', 'whoosh', 'twinkle', 'blow', 'roll', 'music'], (s) => s + '.wav'), 'icon-180.png'].map((f) => 'media/' + f)];
 

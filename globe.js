@@ -18,7 +18,7 @@ const BODY_V = `#version 300 es
 void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0, 0, 1); }`;
 // 빛은 왼쪽 위 앞에서 온다. 고리가 몸통에, 몸통이 고리에 그림자를 드리운다.
 const BODY_F = HEAD + `
-uniform vec2 center; uniform float radius, angle, overAngle, overAlpha, t, glow, shade, swirl; uniform int mode; uniform vec4 spot;
+uniform vec2 center; uniform float radius, angle, overAngle, overAlpha, t, glow, even, shade, swirl; uniform int mode; uniform vec4 spot;
 uniform sampler2D skin, ring, under, over;   // under: 톡 누르면 드러나는 표면, over: 따로 움직이는 구름이나 구덩이
 out vec4 color;
 void main() {
@@ -48,7 +48,7 @@ void main() {
   float lit = dot(S, L), h = -dot(S, N) / dot(L, N), far = length(S + L * h);
   float rs = h > 0.0 ? smoothstep(rim.x - 0.025, rim.x + 0.075, far) * (1.0 - smoothstep(rim.y - 0.112, rim.y + 0.008, far)) * smoothstep(0.0, 0.25, lit) : 0.0;
   vec3 light = mix(vec3(0.17, 0.12, 0.15), vec3(1.06, 1.03, 1.0), smoothstep(-0.2, 0.7, lit));
-  b *= mix(light, vec3(1), glow * t) * (1.0 - shade * rs);
+  b *= mix(light, vec3(1), max(glow * t, even)) * (1.0 - shade * rs * (1.0 - even));
   vec4 ball = vec4(toSRGB(b), 1) * clamp((1.0 - d) / px + 0.5, 0.0, 1.0);
 
   // 고리
@@ -57,7 +57,7 @@ void main() {
   float rho = length(P), w = max(fwidth(rho), 1e-5), along = dot(P, L);
   vec4 r = texture(ring, vec2((rho - rim.x) / (rim.y - rim.x), 0.5));
   float dark = along < 0.0 ? 1.0 - smoothstep(0.93, 1.03, length(P - L * along)) : 0.0;
-  r.rgb *= mix(vec3(1), vec3(0.16, 0.12, 0.15), dark);
+  r.rgb *= mix(vec3(1), vec3(0.16, 0.12, 0.15), dark * (1.0 - even));
   vec4 band = vec4(toSRGB(r.rgb / max(r.a, 0.001)) * r.a, r.a) * clamp((rho - rim.x) / w + 0.5, 0.0, 1.0) * clamp((rim.y - rho) / w + 0.5, 0.0, 1.0);
 
   color = P.z > 0.0 ? band + ball * (1.0 - band.a) : ball + band * (1.0 - ball.a);
@@ -89,6 +89,7 @@ const picture = async (src) => { const i = new Image(); i.src = src; await i.dec
 
 export class Globe {
   angle = 0; over = 0; overAlpha = 0;   // 돌린 각도와 덧그림의 각도 (라디안)
+  even = 0;                             // 1이면 그늘 없이 고르게 밝다
   t = 0; swirl = 0;                     // 드러난 정도 0..1, 큰 점이 돈 각도
   ice = [];
   center = [0, 0]; radius = 1;          // 캔버스 픽셀, 왼쪽 아래가 0
@@ -115,7 +116,7 @@ export class Globe {
     this.axis = axisOf(planet);
     this.angle = this.over = -planet.lon * RAD;
     this.overAlpha = planet.over && planet.id !== 'mercury' ? 1 : 0;
-    this.t = this.swirl = 0;
+    this.t = this.swirl = this.even = 0;
     this.ice = [];
   }
 
@@ -207,6 +208,7 @@ export class Globe {
     gl.uniform1f(u('overAngle'), this.over % (2 * Math.PI));
     gl.uniform1f(u('overAlpha'), this.overAlpha);
     gl.uniform1f(u('t'), this.t);
+    gl.uniform1f(u('even'), this.even);
     gl.uniform1f(u('glow'), planet.glow ?? 0);
     gl.uniform1f(u('shade'), planet.shade ?? 0);
     gl.uniform1f(u('swirl'), this.swirl);
