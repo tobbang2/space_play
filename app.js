@@ -13,7 +13,7 @@ import { SCENES as SKY, drawTail, drawIce, drawStar } from './scenes.js';
 // 자리는 시안(1366×1024) 기준
 const NOTCH = 40 * Math.PI / 180, FULL = 2 * Math.PI, FLIGHT = 320;
 const $ = (id) => document.getElementById(id);
-const sky = $('sky'), canvas = $('globe'), stage = $('stage'), hint = $('hint'), nameView = $('name'), lineView = $('line'), speaker = $('speaker'), start = $('start'), home = $('home'), next = $('next'), map = $('map'), orbits = $('orbits'), doors = $('doors'), hill = $('hill'), wheel = $('wheel'), garden = $('garden'), playroom = $('playroom'), lock = $('lock'), lockWord = $('lock-word'), late = $('late'), adult = $('adult'), sceneView = $('scene');
+const sky = $('sky'), canvas = $('globe'), stage = $('stage'), hint = $('hint'), nameView = $('name'), lineView = $('line'), speaker = $('speaker'), start = $('start'), home = $('home'), next = $('next'), map = $('map'), orbits = $('orbits'), doors = $('doors'), gates = $('gates'), hill = $('hill'), wheel = $('wheel'), garden = $('garden'), playroom = $('playroom'), lock = $('lock'), lockWord = $('lock-word'), late = $('late'), adult = $('adult'), sceneView = $('scene');
 
 const sound = new Sound();
 const image = (src, alt) => Object.assign(new Image(), { src: `media/${src}.png`, alt });
@@ -43,10 +43,9 @@ function layout() {
   Object.assign(home.style, { width: 112 * s + 'px', height: 112 * s + 'px', left: left + 36 * s + 'px', top: 36 * s + 'px' });
   if (here === MAP) layoutMap(w, h, s, dpr);
   layoutHill(s, left, h); layoutWheel(s, left, h); layoutGarden(s, left, h); layoutPlay(s, left, h);
-  [...doors.children].forEach((v, i) => edge(v, 956 + i * 156, 80, 136));
-  const corner = (v, x, y, d) => Object.assign(v.style, { width: d * s + 'px', height: d * s + 'px', left: left + (x - d / 2) * s + 'px', top: (y - d / 2) * s + 'px' });
-  corner(lock, 1290, 76, 96);
-  Object.assign(lockWord.style, { height: 50 * s + 'px', left: left + 1232 * s + 'px', top: 76 * s + 'px' });
+  [...doors.children].forEach((v, i) => edge(v, 942 + i * 164, 90, 152));
+  placeLock();
+  MAP.gates.forEach(([, , x, y, gw, gh], i) => Object.assign(gates.children[i].style, { width: gw * s + 'px', height: gh * s + 'px', left: left + (x - gw / 2) * s + 'px', top: (y - gh / 2) * s + 'px' }));
   adult.style.setProperty('--s', s + 'px'); late.style.setProperty('--s', s + 'px');
   const place = (v, x, up) => { v.style.width = v.naturalWidth / 2 * s + 'px'; v.style.transform = `translate(${left + x * s}px, ${h - up * s}px) translateY(-50%)`; };
   place(lineView, 206, 80);
@@ -286,7 +285,8 @@ function open(to) {
   speed = 0; on = false; moves = []; down.clear();
   document.body.style.background = here.bg;
   document.querySelector('meta[name=theme-color]').content = here.bg;
-  map.hidden = doors.hidden = here !== MAP;
+  map.hidden = doors.hidden = gates.hidden = here !== MAP;
+  if ((here === ZODIAC || here === NEBULA) && ROOMS.has(from) + (from === MAP) && from !== here) here.up = from;   // 메인에서 왔으면 집 단추도 메인으로
   for (const [room, view] of ROOMS) view.hidden = here !== room;
   sound.mood(here === BED);
   if (here.up) home.setAttribute('aria-label', here.up.name + (here.up === HILL ? '으로' : '로') + ' 가기');
@@ -335,6 +335,14 @@ const layoutPlay = buildRing(playroom, PLAY, GAMES, (s) => go(s));
 const layoutHill = buildHill(hill, (id, name, view) => { const s = [ZODIAC, NEBULA, ...SCENES].find((s) => s.id === id); go(s); });
 $('to-hill').addEventListener('click', () => go(HILL));
 $('to-play').addEventListener('click', () => go(PLAY));
+MAP.gates.forEach(([id, name]) => {
+  const v = document.createElement('button');
+  v.className = id;
+  v.setAttribute('aria-label', name + ' 보러 가기');
+  v.append(image('gate-' + id, ''), image('gate-word-' + id, ''));
+  v.addEventListener('click', () => go(id === 'zodiac' ? ZODIAC : NEBULA));
+  gates.append(v);
+});
 $('to-bed').addEventListener('click', () => go(BED));
 
 next.addEventListener('click', () => go(follower));
@@ -429,6 +437,12 @@ sceneView.addEventListener('pointercancel', (e) => liftFinger(e, false));
 
 // MARK: 자물쇠, 어른 방, 잘 시간
 
+/** 자물쇠는 오른쪽 위 구석에 있고, 메인 화면에서만 성운 단추 옆으로 비켜선다. */
+function placeLock() {
+  const s = scale, left = (innerWidth - 1366 * s) / 2, [x, y, d] = here === MAP && late.hidden ? [1000, 58, 80] : [1290, 76, 96];
+  Object.assign(lock.style, { width: d * s + 'px', height: d * s + 'px', left: left + (x - d / 2) * s + 'px', top: (y - d / 2) * s + 'px' });
+  Object.assign(lockWord.style, { height: d * 0.52 * s + 'px', left: left + (x - d * 0.6) * s + 'px', top: y * s + 'px' });
+}
 /** 집 단추와 자물쇠를 지금 자리에 맞춘다. 모두 잠들면 집 단추가 사라지고 어른만 열 수 있다. */
 function settle() {
   const asleep = here === BED && BED.locked;
@@ -436,6 +450,7 @@ function settle() {
   document.body.classList.toggle('asleep', asleep);
   checkLate();
   lock.hidden = lockWord.hidden = here !== MAP && !asleep && late.hidden;
+  placeLock();
   lock.setAttribute('aria-label', (asleep ? '아침이야' : '어른 방 열기') + ', 2초 동안 누르기');
 }
 /** 정한 시간이 지났으면 고르는 화면에서만 달님이 뜬다. 하던 놀이는 끊지 않는다. */
@@ -651,6 +666,6 @@ try {
   start.disabled = false;
 } catch (e) {
   console.error(e);
-  start.hidden = map.hidden = doors.hidden = true;
+  start.hidden = map.hidden = doors.hidden = gates.hidden = true;
   $('fail').hidden = false;
 }

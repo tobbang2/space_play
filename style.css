@@ -27,6 +27,11 @@ button { appearance: none; border: 0; padding: 0; margin: 0; background: none; t
 #map .tail { aspect-ratio: 3; translate: 0 -43.75%; transform-origin: 0 43.75%; }
 #map button img { filter: brightness(0) invert(1); }
 #map .halo { border-radius: 50%; background: radial-gradient(circle, rgb(255 196 70 / .75) 30%, rgb(255 150 40 / .28) 48%, transparent 70%); animation: glow 4s ease-in-out infinite; }
+#gates button { position: absolute; transition: scale .12s; animation: breathe 4s ease-in-out infinite; }
+#gates .nebula { animation-delay: -2s; }
+#gates button:active { scale: .92; animation: none; }
+#gates img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#gates img + img { inset: auto auto -4% 50%; width: auto; height: 38%; translate: -50% 0; filter: drop-shadow(0 0 .5vmin #18235F) drop-shadow(0 0 .3vmin #18235F); }
 #doors button { position: absolute; }
 #doors button:active { scale: .92; }
 #hill { position: absolute; inset: 0; overflow: hidden; }
@@ -80,4 +85,4 @@ button { appearance: none; border: 0; padding: 0; margin: 0; background: none; t
 [hidden] { display: none !important; }
 @keyframes glow { 50% { scale: 1.1; } }
 @keyframes breathe { 50% { scale: 1.08; } }
-@media (prefers-reduced-motion: reduce) { #start .round, #map .halo { border-radius: 50%; animation: none; } }
+@media (prefers-reduced-motion: reduce) { #start .round, #map .halo { border-radius: 50%; animation: none; } #gates button { animation: none; } }
