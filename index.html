@@ -23,7 +23,7 @@
 <div id="playroom" class="ring" hidden></div>
 <div id="garden" class="ring" hidden></div>
 <canvas id="scene" hidden></canvas>
-<div id="stage" hidden><canvas id="globe" role="img"></canvas></div>
+<div id="stage" hidden><canvas id="pal"></canvas><canvas id="globe" role="img"></canvas></div>
 <svg id="hint" hidden viewBox="0 0 250 80" aria-hidden="true">
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
     <g stroke="#4A3359" stroke-opacity=".7" stroke-width="20.8"><path d="M41.8 20.8 19.4 40l22.4 19.2"/><path d="M208.2 20.8 230.6 40l-22.4 19.2"/></g>
@@ -48,6 +48,8 @@
   <button id="to-play" class="round" aria-label="놀이하러 가기"><svg viewBox="-10 -10 140 140"><circle cx="60" cy="60" r="60" fill="#BFE3E6"/><circle cx="23" cy="72" r="8" fill="#D8603A"/><circle cx="47" cy="66" r="14" fill="#2B78D0"/><circle cx="87" cy="58" r="23" fill="#C98452"/><path d="M65 52h44M64.500 63h45" stroke="#F3E0C2" stroke-width="5"/></svg></button>
   <button id="to-bed" class="round" aria-label="행성 재우러 가기"><svg viewBox="-10 -10 140 140"><circle cx="60" cy="60" r="60" fill="#10173F"/><path d="M70 24A38 38 0 1 0 98 74 32 32 0 0 1 70 24Z" fill="#FFE27A"/><circle cx="90" cy="38" r="4" fill="#fff"/><circle cx="104" cy="54" r="3" fill="#fff"/></svg></button>
 </div>
+<button id="rocket" aria-label="로켓 타고 가기"><canvas width="420" height="420"></canvas></button>
+<button id="meteor" aria-label="별똥별 잡기" hidden><canvas width="480" height="240"></canvas></button>
 <button id="next" class="round" hidden><canvas width="560" height="560"></canvas></button>
 <div id="late" hidden><img src="media/late-0.png" alt="이제 잘 시간이야" draggable="false"><button id="late-moon" aria-label="행성 재우러 가기"><img src="media/moon.png" alt="" draggable="false"></button><img src="media/late-1.png" alt="달님을 콕 눌러 줘." draggable="false"></div>
 <img id="lock-word" src="media/lock.png" alt="" draggable="false">

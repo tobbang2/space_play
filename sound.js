@@ -13,7 +13,7 @@ export class Sound {
 
   constructor() {
     // 소리 파일은 미리 받아 두고, 풀기는 첫 손길 뒤에 한다
-    this.files = ['tok', 'pop', 'ice', 'hit', 'whoosh', 'twinkle', 'blow', 'roll', 'star', 'done', 'sleep', 'lull', 'music'].map((n) => [n, fetch(`media/${n}.wav`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).catch(() => null)]);
+    this.files = ['tok', 'pop', 'ice', 'hit', 'whoosh', 'twinkle', 'blow', 'roll', 'star', 'done', 'sleep', 'lull', 'giggle', 'launch', 'hop', 'music'].map((n) => [n, fetch(`media/${n}.wav`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).catch(() => null)]);
   }
 
   // 녹음 목록 { 말: 파일 이름 }. tools/make_voice.mjs가 만든다. 말을 고치면 목록에 없는 말이 되어 저절로 기기 목소리로 읽는다
@@ -78,6 +78,9 @@ export class Sound {
   /** rate: 1보다 크면 높은 소리 */
   effect(name, rate = 1) { if (!this.clips[name] || !this.on.fx) return; const s = this.source(name, this.ctx.destination); s.playbackRate.value = rate; s.start(); }
 
+  /** 지금 하는 말이 끝나면 이어서 틀 소리. 그 사이 다른 말이 시작되면 버린다 */
+  follow(clip) { if (!this.on.voice) return; if (this.asked) this.after = clip; else { this.play(clip); if (this.playing) this.fade(this.level, 0.2); } }
+
   say(text) {
     this.hush();
     if (!this.ctx || !this.on.voice) return;
@@ -89,6 +92,7 @@ export class Sound {
       const sound = await clip;
       if (this.asked !== turn) return;
       if (sound) this.play(sound); else this.read(text);
+      if (!this.talking) this.asked = null;
       if (this.talking && this.playing) this.fade(this.level, 0.2);
     }, 350);
   }
@@ -117,15 +121,16 @@ export class Sound {
 
   ended(u) {
     if (u !== this.talking) return;
-    this.talking = null;
+    this.talking = this.asked = null;
     clearTimeout(this.guard);
+    if (this.after) { const clip = this.after; this.after = null; this.play(clip); }
     if (this.playing) this.fade(this.level, 0.4);
   }
 
   hush() {
     clearTimeout(this.pending); clearTimeout(this.guard);
     const was = this.talking;
-    this.talking = this.asked = null;
+    this.talking = this.asked = this.after = null; this.round = (this.round ?? 0) + 1;
     if (was instanceof AudioBufferSourceNode) was.stop();
     if (speech && (speech.speaking || speech.pending)) speech.cancel();
   }

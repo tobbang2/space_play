@@ -1,7 +1,7 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #18235F; }
 body { transition: background .3s; position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-#sky, #stage, #globe, #scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+#sky, #stage, #globe, #pal, #scene { position: absolute; inset: 0; width: 100%; height: 100%; }
 #hint, #name, #line, #speaker { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 #hint, #name, #line, #sky { pointer-events: none; }
 #hint { transform-origin: 50% 50%; transition: opacity .3s; }
@@ -82,7 +82,17 @@ button { appearance: none; border: 0; padding: 0; margin: 0; background: none; t
 #start.gone { opacity: 0; pointer-events: none; }
 :focus-visible { outline: 5px solid #FFD66B; outline-offset: -5px; }
 #fail { position: absolute; inset: 0; margin: auto; height: 4em; padding: 0 16px; text-align: center; color: #fff; font: 20px/1.5 system-ui; }
+#pal { pointer-events: none; }
+#rocket { position: absolute; left: 0; top: 0; touch-action: none; }
+#rocket canvas, #meteor canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+#rocket:not(.held) canvas { animation: float 3.2s ease-in-out infinite; }
+#map .peek { animation: peek 5s ease-in-out infinite; }
+#map .target { outline: 6px solid #FFE27A; outline-offset: 6px; border-radius: 50%; }
+#meteor { position: absolute; left: 0; top: 0; touch-action: none; }
+#adult .rec { background: #C93B3B !important; color: #fff !important; }
 [hidden] { display: none !important; }
+@keyframes float { 50% { translate: 0 -7%; } }
+@keyframes peek { 0%, 20%, 100% { transform: translateY(38%); } 45%, 80% { transform: none; } }
 @keyframes glow { 50% { scale: 1.1; } }
 @keyframes breathe { 50% { scale: 1.08; } }
-@media (prefers-reduced-motion: reduce) { #start .round, #map .halo { border-radius: 50%; animation: none; } #gates button { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #start .round, #map .halo { border-radius: 50%; animation: none; } #gates button, #rocket:not(.held) canvas, #map .peek { animation: none; } }

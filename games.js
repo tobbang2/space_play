@@ -1,10 +1,12 @@
-// 놀이 두 가지: 누구일까(무늬 보고 맞히기)와 크기 놀이(맞는 자리에 넣기). 틀려도 다시 하면 되고, 점수나 시간 재기는 없다.
+// 놀이 네 가지: 누구일까(무늬 보고 맞히기), 크기 놀이(맞는 자리에 넣기), 폴짝 놀이(hop.js), 별 그리기(paint.js). 틀려도 다시 하면 되고, 점수나 시간 재기는 없다.
 // 화면 규칙은 scenes.js와 같다. plain: 큰 이름을 쓰지 않는다
 import { drawStar } from './scenes.js';
+import { HOP } from './hop.js';
+import { PAINT } from './paint.js';
 
 export const PLAY = {
   id: 'play', name: '놀이', bg: '#1D5A6A', dots: '#7CC5CC', lines: ['무슨 놀이 할까?'],
-  ring: { size: 400, label: 104, spots: [[383, 470], [983, 470]], title: [683, 130] },
+  ring: { size: 292, label: 92, spots: [[196, 480], [520, 480], [846, 480], [1170, 480]], title: [683, 150] },
 };
 const FULL = 2 * Math.PI, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ease = (k) => k * k * (3 - 2 * k);
 const near = (x, y, a, b, r) => Math.hypot(x - a, y - b) < r;
@@ -153,4 +155,4 @@ const sizes = {
   },
 };
 
-export const GAMES = [whois, sizes];
+export const GAMES = [whois, sizes, HOP, PAINT];
