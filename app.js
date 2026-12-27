@@ -8,7 +8,7 @@ import { buildRing } from './ring.js';
 import { PLAY, GAMES } from './games.js';
 import { BED, LATE } from './bed.js';
 import { settings, buildAdult } from './adult.js';
-import { t as tr, ENGLISH, callName, wordArt } from './english.js';
+import { t as tr, ENGLISH, callName, wordArt, write, setLanguage } from './english.js';
 import { TRIP } from './trip.js';
 import { PAL, METEOR, drawPal, drawRocket, drawMeteor } from './friends.js';
 import { loadNight } from './keep.js';
@@ -17,11 +17,11 @@ import { SCENES as SKY, drawTail, drawIce, drawStar } from './scenes.js';
 // 자리는 시안(1366×1024) 기준
 const NOTCH = 40 * Math.PI / 180, FULL = 2 * Math.PI, FLIGHT = 320;
 const $ = (id) => document.getElementById(id);
-const sky = $('sky'), canvas = $('globe'), stage = $('stage'), hint = $('hint'), nameView = $('name'), lineView = $('line'), speaker = $('speaker'), start = $('start'), home = $('home'), next = $('next'), map = $('map'), orbits = $('orbits'), doors = $('doors'), gates = $('gates'), hill = $('hill'), wheel = $('wheel'), garden = $('garden'), playroom = $('playroom'), lock = $('lock'), lockWord = $('lock-word'), late = $('late'), adult = $('adult'), sceneView = $('scene');
+const sky = $('sky'), canvas = $('globe'), stage = $('stage'), hint = $('hint'), nameView = $('name'), lineView = $('line'), speaker = $('speaker'), start = $('start'), home = $('home'), next = $('next'), map = $('map'), orbits = $('orbits'), doors = $('doors'), gates = $('gates'), tongues = $('tongues'), hill = $('hill'), wheel = $('wheel'), garden = $('garden'), playroom = $('playroom'), lock = $('lock'), lockWord = $('lock-word'), late = $('late'), adult = $('adult'), sceneView = $('scene');
 
 const sound = new Sound();
 const image = (src, alt) => Object.assign(new Image(), { src: `media/${src}.png`, alt });
-const words = (src, alt) => Object.assign(new Image(), { src: wordArt(src), alt });   // 글자 그림은 고른 언어를 따른다
+const words = (src, alt) => write(Object.assign(new Image(), { alt }), src);   // 글자 그림은 고른 언어를 따른다
 // 장소마다 id, name, bg, dots, lines가 있다. 집 단추는 한 단계 위(up)로 간다.
 HILL.up = PLAY.up = MAP; ZODIAC.up = NEBULA.up = HILL;
 for (const p of PLANETS) p.up = MAP;
@@ -49,6 +49,8 @@ function layout() {
   if (here === MAP) layoutMap(w, h, s, dpr);
   layoutHill(s, left, h); layoutWheel(s, left, h); layoutGarden(s, left, h); layoutPlay(s, left, h);
   [...doors.children].forEach((v, i) => edge(v, 942 + i * 164, 90, 152));
+  [...tongues.children].forEach((v, i) => box(v, 402 + i * 108, 0, 100));
+  [...tongues.children].forEach((v, i) => { v.style.top = (i ? 4 : 14) * s + 'px'; });   // 별처럼 조금 어긋나게
   placeLock();
   layoutFriends(w, h, s, left, dpr);
   MAP.gates.forEach(([, , x, y, gw, gh], i) => Object.assign(gates.children[i].style, { width: gw * s + 'px', height: gh * s + 'px', left: left + (x - gw / 2) * s + 'px', top: (y - gh / 2) * s + 'px' }));
@@ -293,7 +295,7 @@ function open(to) {
   speed = 0; on = false; moves = []; down.clear();
   document.body.style.background = here.bg;
   document.querySelector('meta[name=theme-color]').content = here.bg;
-  map.hidden = doors.hidden = gates.hidden = rocket.hidden = here !== MAP;
+  map.hidden = doors.hidden = gates.hidden = tongues.hidden = rocket.hidden = here !== MAP;
   meetPal(); endMeteor();
   if ((here === ZODIAC || here === NEBULA) && ROOMS.has(from) + (from === MAP) && from !== here) here.up = from;   // 메인에서 왔으면 집 단추도 메인으로
   for (const [room, view] of ROOMS) view.hidden = here !== room;
@@ -363,7 +365,7 @@ next.addEventListener('click', () => go(follower));
 const pictures = { sun: sunPicture, moon: image('moon', ''), river: image('hill-milkyway', ''), spiral: image('spiral', '') };
 const closeUp = Object.assign(document.createElement('canvas'), { width: 1500, height: 1500 });
 const arts = {};                      // 들어갈 때 받는 그림
-const api = { pictures, art: (n, kind = 'png') => (arts[n] ??= Object.assign(new Image(), { onload: () => wakeScene(), src: n === 'title-goodnight' || n === 'zzz' ? wordArt(n) : `media/${n}.${kind}` })),
+const api = { pictures, art: (n, kind = 'png') => (arts[n] ??= n === 'title-goodnight' || n === 'zzz' ? write(Object.assign(new Image(), { onload: () => wakeScene() }), n) : Object.assign(new Image(), { onload: () => wakeScene(), src: `media/${n}.${kind}` })),
   view: () => { const [x, y] = sceneAt; return [-x / scale, -y / scale, (innerWidth - x) / scale, (innerHeight - y) / scale]; },   // 화면 끝의 시안 좌표
   face: (id) => thumbs[PLANETS.findIndex((p) => p.id === id)],
   close: (id) => { drawThumb(PLANETS.find((p) => p.id === id), closeUp, 1); return closeUp; },   // 크게 볼 때 쓰는 또렷한 그림
@@ -617,10 +619,21 @@ function sayLate() { sound.say(tr(LATE)); }
 setInterval(() => { if (!document.hidden) settle(); }, 1000);
 $('late-moon').addEventListener('click', () => go(BED));
 
-if (ENGLISH) {                         // index.html에 적힌 글자 그림
-  document.documentElement.lang = 'en';
-  late.children[0].src = wordArt('late-0'); late.children[2].src = wordArt('late-1'); lockWord.src = wordArt('lock');
+write(late.children[0], 'late-0'); write(late.children[2], 'late-1'); write(lockWord, 'lock');   // index.html에 적힌 글자 그림
+
+// MARK: 언어. 메인 화면의 국기 별을 누르면 그 언어로 바뀌고, 바뀐 언어로 말한다
+
+function markLanguage() {
+  document.documentElement.lang = ENGLISH ? 'en' : 'ko';
+  for (const v of tongues.children) v.setAttribute('aria-pressed', (v.lang === 'en') === ENGLISH);
 }
+for (const v of tongues.children) v.addEventListener('click', () => {
+  sound.touched(); sound.effect('twinkle');
+  if ((v.lang === 'en') !== ENGLISH) { setLanguage(v.lang); markLanguage(); sound.ready(MAP.lines.map(tr)); }
+  v.firstElementChild.animate([{ scale: 1 }, { scale: 1.3 }, { scale: 1 }], { duration: 600, easing: 'ease-in-out' });
+  show(0); say(0);
+});
+markLanguage();
 for (const [k] of Object.entries(sound.on)) sound.on[k] = settings.sound(k);
 const refreshAdult = buildAdult(adult, {
   changed: (k, on) => { sound.turn(k, on); sound.touched(); sound.effect('pop'); },
@@ -855,6 +868,6 @@ try {
   start.disabled = false;
 } catch (e) {
   console.error(e);
-  start.hidden = map.hidden = doors.hidden = gates.hidden = true;
+  start.hidden = map.hidden = doors.hidden = gates.hidden = tongues.hidden = true;
   $('fail').hidden = false;
 }

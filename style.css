@@ -32,6 +32,15 @@ button { appearance: none; border: 0; padding: 0; margin: 0; background: none; t
 #gates button:active { scale: .92; animation: none; }
 #gates img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #gates img + img { inset: auto auto -4% 50%; width: auto; height: 38%; translate: -50% 0; filter: drop-shadow(0 0 .5vmin #18235F) drop-shadow(0 0 .3vmin #18235F); }
+#tongues button { position: absolute; border-radius: 50%; opacity: .72; transition: scale .12s, opacity .3s; }
+#tongues button[aria-pressed=true] { opacity: 1; }
+#tongues button:active { scale: .9; }
+#tongues svg { filter: drop-shadow(0 0 1vmin rgb(255 226 122 / .55)); display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+#tongues .ray { fill: #fff; opacity: .55; animation: twinkle 3.4s ease-in-out infinite; }
+#tongues [lang=en] .ray { animation-delay: -1.7s; }
+#tongues .rim { fill: none; stroke: #C9D2F2; stroke-width: 3; }
+#tongues [aria-pressed=true] .ray { fill: #FFE27A; opacity: 1; }
+#tongues [aria-pressed=true] .rim { stroke: #FFE27A; stroke-width: 5; }
 #doors button { position: absolute; }
 #doors button:active { scale: .92; }
 #hill { position: absolute; inset: 0; overflow: hidden; }
@@ -91,8 +100,9 @@ button { appearance: none; border: 0; padding: 0; margin: 0; background: none; t
 #meteor { position: absolute; left: 0; top: 0; touch-action: none; }
 #adult .rec { background: #C93B3B !important; color: #fff !important; }
 [hidden] { display: none !important; }
+@keyframes twinkle { 50% { scale: .8; rotate: 12deg; } }
 @keyframes float { 50% { translate: 0 -7%; } }
 @keyframes peek { 0%, 20%, 100% { transform: translateY(38%); } 45%, 80% { transform: none; } }
 @keyframes glow { 50% { scale: 1.1; } }
 @keyframes breathe { 50% { scale: 1.08; } }
-@media (prefers-reduced-motion: reduce) { #start .round, #map .halo { border-radius: 50%; animation: none; } #gates button, #rocket:not(.held) canvas, #map .peek { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #start .round, #map .halo { border-radius: 50%; animation: none; } #gates button, #tongues .ray, #rocket:not(.held) canvas, #map .peek { animation: none; } }

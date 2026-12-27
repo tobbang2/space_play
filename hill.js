@@ -1,6 +1,6 @@
 // 밤하늘 언덕: 지구에서 올려다본 하늘. 별자리와 성운 같은 먼 것들이 모이는 곳이다.
 // spots: [id, 이름, 가운데 x, 가운데 y, 그림 너비, 그림 높이, 이름표 y]. 자리는 시안(1366×1024) 기준.
-import { wordArt } from './english.js';
+import { write } from './english.js';
 export const HILL = {
   id: 'hill', name: '밤하늘 언덕', bg: '#1A1F5E', dots: '#B9C4FF',
   lines: ['밤하늘에 뭐가 보일까?'],
@@ -20,7 +20,7 @@ export function buildHill(root, pick) {
   river.className = 'river';
   root.append(river, ground);
   const views = HILL.spots.map(([id, name, x, y, w, h, below]) => {
-    const view = document.createElement('button'), label = Object.assign(new Image(), { src: wordArt('name-' + id), alt: '', draggable: false }), art = id === 'milkyway' ? river : picture(`hill-${id}.${id === 'nebula' ? 'png' : 'svg'}`);
+    const view = document.createElement('button'), label = write(Object.assign(new Image(), { alt: '', draggable: false }), 'name-' + id), art = id === 'milkyway' ? river : picture(`hill-${id}.${id === 'nebula' ? 'png' : 'svg'}`);
     view.setAttribute('aria-label', name + ' 보러 가기');
     if (art !== river) view.append(art);
     root.append(view, label);

@@ -1,7 +1,7 @@
 // 영어. 앱의 말은 모두 한국어로 적고, 영어는 여기에서 한국어 말을 찾아 바꾼다. 한국어 말을 고치면 여기도 고친다.
 let lang = 'ko';
 try { lang = localStorage.getItem('space-play-lang') === 'en' ? 'en' : 'ko'; } catch {}
-export const ENGLISH = lang === 'en';
+export let ENGLISH = lang === 'en';     // setLanguage로 바꾸면 가져다 쓰는 곳에서도 바로 바뀐다
 export const EN = {
   // 이름
   '태양계': 'Solar System', '태양': 'Sun', '수성': 'Mercury', '금성': 'Venus', '지구': 'Earth', '화성': 'Mars', '목성': 'Jupiter', '토성': 'Saturn', '천왕성': 'Uranus', '해왕성': 'Neptune',
@@ -75,3 +75,12 @@ export const t = (text) => { if (!ENGLISH) return text; try { return toEnglish(t
 export const callName = (name) => toEnglish(name) + '!';
 /** 글자 그림의 주소 */
 export const wordArt = (name, english = ENGLISH) => `media/${english ? 'en/' : ''}${name}.png`;
+const written = [];
+/** 그림 v에 글자를 넣는다. 언어를 바꾸면 글자도 따라 바뀐다 */
+export function write(v, name) { v.src = wordArt(name); written.push([v, name]); return v; }
+/** 언어를 바꾸고 이 기기에 기억한다 */
+export function setLanguage(k) {
+  ENGLISH = k === 'en';
+  try { localStorage.setItem('space-play-lang', k); } catch {}
+  for (const [v, name] of written) v.src = wordArt(name);
+}

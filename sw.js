@@ -1,5 +1,5 @@
 // 인터넷이 되면 늘 새 것을, 안 되거나 느리면 저장해 둔 것을 쓴다.
-const STORE = 'space-play-15';
+const STORE = 'space-play-16';
 const each = (list, f) => list.flatMap(f), PLANETS = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
 const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpius', 'sagittarius', 'capricornus', 'aquarius', 'pisces'];
 const CLOUDS = ['horsehead', 'rosette', 'heart', 'butterfly', 'catseye', 'ring', 'jellyfish', 'owl'];

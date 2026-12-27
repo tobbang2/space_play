@@ -1,9 +1,9 @@
 // 동그랗게 늘어놓고 고르는 화면. 생일 별자리가 쓰고, 성운 정원도 같이 쓴다. place.ring: 동그라미 크기와 이름표 높이, spots: 자리를 직접 정할 때, title: 제목 자리
 // 그림은 media/medal-*.png, 이름표는 media/label-*.png, 가운데 제목은 media/name-*.png
-import { wordArt } from './english.js';
+import { write } from './english.js';
 export function buildRing(root, place, items, pick) {
   const { size: D, label: L, spots, title: head } = place.ring, X = 683, Y = 425, RX = 555, RY = 383 - D / 2, picture = (src) => Object.assign(new Image(), { src: `media/${src}.png`, alt: '', draggable: false });
-  const words = (src) => Object.assign(picture(src), { src: wordArt(src) }), title = words('name-' + place.id);
+  const words = (src) => write(Object.assign(new Image(), { alt: '', draggable: false }), src), title = words('name-' + place.id);
   root.append(title);
   // 타원 위에서 사이가 똑같도록 길이를 재어 나눈다
   const at = (u) => [X + RX * Math.sin(u), Y - RY * Math.cos(u)], N = 720, path = [0];

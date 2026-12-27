@@ -1,6 +1,5 @@
 // 어른 방: 놀이 시간과 소리. 이 기기에만 저장한다. 어른이 읽는 화면이라 글자는 기기의 글꼴을 쓴다.
 import { loadNight, saveNight, dropNight, record } from './keep.js';
-import { ENGLISH } from './english.js';
 const KEY = 'space-play-', KEEP = 6 * 3600e3;          // 잘 시간 알림은 여섯 시간이 지나면 저절로 풀린다(다음 날 아침)
 const get = (k, d) => { try { return localStorage.getItem(KEY + k) ?? d; } catch { return d; } };
 const set = (k, v) => { try { localStorage.setItem(KEY + k, String(v)); } catch {} };
@@ -30,13 +29,6 @@ export function buildAdult(root, { changed, close, sleep, quiet, listen }) {
     sounds.append(v);
     return [k, v];
   });
-  const tongues = make('div', 'row');
-  for (const [k, name] of [['ko', '한국어'], ['en', 'English']]) {
-    const v = make('button', 'chip', name);
-    v.setAttribute('aria-pressed', (k === 'en') === ENGLISH);
-    v.addEventListener('click', () => { if ((k === 'en') === ENGLISH) return; set('lang', k); location.reload(); });
-    tongues.append(v);
-  }
   // 엄마 아빠 목소리: 최대 15초
   const about = make('p'), voice = make('div', 'row'), rec = make('button', 'chip'), hear = make('button', 'chip', '들어 보기'), drop = make('button', 'chip', '지우기');
   let tape = null, waiting = false, has = false, sure = 0;
@@ -79,7 +71,7 @@ export function buildAdult(root, { changed, close, sleep, quiet, listen }) {
   const back = make('button', 'chip main', '놀이로 돌아가기'), bed = make('button', 'chip', '잘 자 화면 보기');
   back.addEventListener('click', () => { tape?.stop(); close(); }); bed.addEventListener('click', () => { tape?.stop(); sleep(); });
   ways.append(back, bed);
-  root.append(make('h1', '', '어른 방'), make('h2', '', '놀이 시간'), when, times, make('p', 'note', '하던 놀이는 끊지 않아요. 태양계나 밤하늘 언덕처럼 고르는 화면으로 돌아오면 잘 시간을 알려 줘요.'), make('h2', '', '소리'), sounds, make('h2', '', '언어'), make('p', '', '한국어에서도 행성과 별자리 이름은 영어로 한 번 더 들려줘요. 바꾸면 처음 화면부터 다시 시작해요.'), tongues, make('h2', '', '엄마 아빠 목소리로 “잘 자”'), about, voice, ways);
+  root.append(make('h1', '', '어른 방'), make('h2', '', '놀이 시간'), when, times, make('p', 'note', '하던 놀이는 끊지 않아요. 태양계나 밤하늘 언덕처럼 고르는 화면으로 돌아오면 잘 시간을 알려 줘요.'), make('h2', '', '소리'), sounds, make('h2', '', '엄마 아빠 목소리로 “잘 자”'), about, voice, ways);
   function refresh() {
     const u = settings.until, going = u > Date.now(), min = going ? +get('min', 0) : 0, d = new Date(u), h = d.getHours();
     for (const [m, v] of chips) v.setAttribute('aria-pressed', m === min);
