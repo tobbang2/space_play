@@ -16,7 +16,7 @@ const FACES = Object.fromEntries(['idle', 'blink', 'talk', 'joy', 'sleep'].map((
 // 요술봉에서 나오는 것. 가운데가 0,0이고 반지름은 r쯤
 const PINKS = ['#FF9DB8', '#FFC94F', '#A8E6FF', '#E3C8FF', '#FFB08A'];
 export const MAGIC = [
-  (g, r, i) => drawStar(g, 0, 0, r * 1.25, ['#FFE27A', '#FFFFFF', '#FFB3C7', '#A8E6FF'][i % 4]),
+  (g, r, i) => drawStar(g, 0, 0, r * 1.25, ['#FFE27A', '#FFFFFF', '#FFB3C7', '#A8E6FF', '#C9F5B8', '#E3C8FF', '#FFD9B0'][i % 7], i),
   (g, r, i) => { g.fillStyle = ['#FF6F91', '#FF9DB8', '#FF8468'][i % 3]; g.beginPath(); g.moveTo(0, r * 0.85); g.bezierCurveTo(-r * 1.5, -r * 0.1, -r * 0.75, -r * 1.15, 0, -r * 0.4); g.bezierCurveTo(r * 0.75, -r * 1.15, r * 1.5, -r * 0.1, 0, r * 0.85); g.fill(); },
   (g, r, i) => { for (let k = 0; k < 5; k++) { const a = k / 5 * FULL; oval(g, r * 0.58 * Math.cos(a), r * 0.58 * Math.sin(a), r * 0.47, r * 0.36, PINKS[i % 5], a); } oval(g, 0, 0, r * 0.32, r * 0.32, i % 5 === 1 ? '#FF8468' : '#FFF0A8'); },
   (g, r, i) => { const c = ['#FF9A5A', '#7FD1E8', '#FFD257'][i % 3]; g.fillStyle = c; g.beginPath(); g.moveTo(r * 0.5, 0); g.lineTo(r * 1.25, -r * 0.55); g.lineTo(r * 1.25, r * 0.55); g.fill(); oval(g, -r * 0.1, 0, r * 0.85, r * 0.52, c); oval(g, 0, r * 0.1, r * 0.3, r * 0.17, 'rgb(255 255 255 / .5)'); oval(g, -r * 0.5, -r * 0.1, r * 0.13, r * 0.13, '#2D2350'); },

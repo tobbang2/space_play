@@ -12,10 +12,10 @@ const FULL = 2 * Math.PI, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x
 const near = (x, y, a, b, r) => Math.hypot(x - a, y - b) < r;
 const shuffle = (list) => { const v = [...list]; for (let i = v.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [v[i], v[j]] = [v[j], v[i]]; } return v; };
 function burst(sparks, x, y, r, now) {
-  for (let i = 0; i < 22; i++) { const a = i / 22 * FULL, v = 90 + Math.random() * 150; sparks.push({ x: x + r * Math.cos(a), y: y + r * Math.sin(a), vx: v * Math.cos(a), vy: v * Math.sin(a), r: 18 + Math.random() * 24, t: now, life: 700 + Math.random() * 500 }); }
+  for (let i = 0; i < 22; i++) { const a = i / 22 * FULL, v = 90 + Math.random() * 150; sparks.push({ x: x + r * Math.cos(a), y: y + r * Math.sin(a), vx: v * Math.cos(a), vy: v * Math.sin(a), r: 18 + Math.random() * 24, t: now, life: 700 + Math.random() * 500, color: ['#FFE27A', '#FFB3C7', '#FFE27A', '#A8E6FF', '#FFE27A', '#C9F5B8', '#FFE27A', '#E3C8FF'][i % 8], kind: i }); }
 }
 function drawSparks(g, sparks, now) {
-  for (const s of sparks) { const k = (now - s.t) / s.life; g.globalAlpha = 1 - k * k; drawStar(g, s.x + s.vx * k, s.y + s.vy * k, s.r, '#FFE27A'); }
+  for (const s of sparks) { const k = (now - s.t) / s.life; g.globalAlpha = 1 - k * k; drawStar(g, s.x + s.vx * k, s.y + s.vy * k, s.r, s.color, s.kind); }
   g.globalAlpha = 1;
   return sparks.filter((s) => now - s.t < s.life);
 }

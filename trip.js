@@ -1,5 +1,6 @@
 // 로켓 타고 가기: 셋, 둘, 하나, 발사! 날아가는 동안 손가락을 따라다니며 별을 모으고, 행성이 커지면 도착한다.
-import { drawStar } from './scenes.js';
+import { drawStar, starGlow } from './scenes.js';
+const PRIZES = ['#FFE27A', '#FFB3C7', '#A8E6FF', '#FFE27A', '#C9F5B8', '#E3C8FF', '#FFD9B0'];   // 모으는 별의 색
 import { drawRocket } from './friends.js';
 const FULL = 2 * Math.PI, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ease = (k) => k * k * (3 - 2 * k);
 const COUNT = 1150, LIFT = 3 * COUNT, CRUISE = LIFT + 1500, NEAR = CRUISE + 6500, LAND = NEAR + 1900;   // 시작한 때부터(1/1000초)
@@ -11,7 +12,7 @@ export const TRIP = {
   start(api) {
     this.api = api; this.t0 = performance.now(); this.told = 0; this.x = this.aim = 683; this.y = 600; this.aimY = 560; this.left = false;
     this.streaks = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), v: 0.5 + Math.random() }));
-    this.stars = []; this.sparks = []; this.got = 0; this.born = 0;
+    this.stars = []; this.sparks = []; this.got = 0; this.born = 0; this.made = 0;
   },
   draw(g, now, dt) {
     const t = now - this.t0, [x0, y0, x1, y1] = this.api.view(), w = x1 - x0, h = y1 - y0;
@@ -33,16 +34,16 @@ export const TRIP = {
       g.globalAlpha = clamp(k * 5); g.drawImage(this.api.face(this.to.id), 683 - r, 250 - r, 2 * r, 2 * r); g.globalAlpha = 1;
     }
     // 모을 별
-    if (t > CRUISE - 300 && t < NEAR - 900 && now - this.born > 520) { this.born = now; this.stars.push({ x: 180 + Math.random() * 1006, y: y0 - 60, v: 270 + Math.random() * 130 }); }
+    if (t > CRUISE - 300 && t < NEAR - 900 && now - this.born > 520) { this.born = now; this.stars.push({ x: 180 + Math.random() * 1006, y: y0 - 60, v: 270 + Math.random() * 130, color: PRIZES[this.made % PRIZES.length], kind: this.made++ }); }
     for (const s of this.stars) {
       s.y += s.v * dt;
-      g.fillStyle = 'rgb(255 226 122 / .2)'; g.beginPath(); g.arc(s.x, s.y, 56, 0, FULL); g.fill();
-      drawStar(g, s.x, s.y, 42 + 5 * Math.sin(now / 160 + s.x));
+      starGlow(g, s.x, s.y, 84, 0.5);
+      drawStar(g, s.x, s.y, 46 + 5 * Math.sin(now / 160 + s.x), s.color, s.kind);
       if (Math.hypot(s.x - this.x, s.y - this.y + 30) < 130) this.take(s, now);
     }
     this.stars = this.stars.filter((s) => !s.got && s.y < y1 + 80);
     this.sparks = this.sparks.filter((s) => now - s.t < 700);
-    for (const s of this.sparks) { const k = (now - s.t) / 700; g.globalAlpha = 1 - k; drawStar(g, s.x + s.vx * k, s.y + s.vy * k, 24); }
+    for (const s of this.sparks) { const k = (now - s.t) / 700; g.globalAlpha = 1 - k; drawStar(g, s.x + s.vx * k, s.y + s.vy * k, 24, s.color, 1); }
     g.globalAlpha = 1;
     // 로켓
     const flying = t > CRUISE - 700 && t < NEAR, pull = 1 - Math.exp(-6 * dt);
@@ -64,7 +65,7 @@ export const TRIP = {
   },
   take(s, now) {
     s.got = true; this.api.effect('star', RATES[this.got++ % RATES.length]);
-    for (let i = 0; i < 8; i++) this.sparks.push({ x: s.x, y: s.y, vx: 120 * Math.cos(i / 8 * FULL), vy: 120 * Math.sin(i / 8 * FULL), t: now });
+    for (let i = 0; i < 8; i++) this.sparks.push({ x: s.x, y: s.y, vx: 120 * Math.cos(i / 8 * FULL), vy: 120 * Math.sin(i / 8 * FULL), t: now, color: s.color });
   },
   steer(x, y) { this.aim = clamp(x, 110, 1256); this.aimY = clamp(y, 330, 740); },
   press(x, y) { this.steer(x, y); const s = this.stars.find((s) => Math.hypot(s.x - x, s.y - y) < 90); if (s) this.take(s, performance.now()); },   // 별을 바로 눌러도 된다

@@ -11,12 +11,21 @@ const ease = (k) => k * k * (3 - 2 * k), near = (x, y, a, b, r) => Math.hypot(x 
 /** 목표로 부드럽게 다가간다. */
 const toward = (from, to, dt, speed = 6) => (Math.abs(to - from) < 0.002 ? to : to + (from - to) * Math.exp(-speed * dt));
 
-export function drawStar(g, x, y, r, color = '#FFE27A') {
-  const q = 0.14 * r;
-  g.fillStyle = color;
-  g.beginPath(); g.moveTo(x, y - r);
-  for (const [a, b, c, d] of [[q, -q, r, 0], [q, q, 0, r], [-q, q, -r, 0], [-q, -q, 0, -r]]) g.quadraticCurveTo(x + a, y + b, x + c, y + d);
-  g.fill();
+// 별 그림 16개가 든 한 장(4×4, 칸 256px, 별 끝은 가운데에서 120px). tools/make_stars.mjs와 use_stars.mjs가 만든다
+export const starSheet = typeof Image === 'undefined' ? null : Object.assign(new Image(), { src: 'media/stars.webp' });
+const GOLD = [0, 1, 2, 3], PINK = [4, 5], BLUE = [6, 7], MINT = [8, 9], LAVENDER = [10, 11], PEARL = [12, 13], DIM = [14], CORAL = [15];
+const STAR_KINDS = { '#FFE27A': GOLD, '#FFD257': GOLD, '#FFE3A1': GOLD, '#FFE9A8': GOLD, '#FFB3C7': PINK, '#A8E6FF': BLUE, '#9CC8FF': BLUE, '#C9F5B8': MINT, '#E3C8FF': LAVENDER, '#D5CCFF': LAVENDER, '#FFF6DC': PEARL, '#FFF3B8': PEARL, '#FFF8E0': PEARL, '#FFFFFF': PEARL, '#AEB8F0': DIM, '#FFD9B0': CORAL };
+/** 별 뒤의 은은한 빛 */
+export function starGlow(g, x, y, r, alpha) {
+  const f = g.createRadialGradient(x, y, r * 0.2, x, y, r);
+  f.addColorStop(0, `rgb(255 236 170 / ${alpha})`); f.addColorStop(1, 'rgb(255 236 170 / 0)');
+  g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, FULL); g.fill();
+}
+/** 별 하나. 색이 그림을 고르고, kind는 같은 색 안의 모양이다(0 통통한 별, 그다음은 반짝이는 별). 움직이는 별은 kind가 바뀌지 않게 넘긴다 */
+export function drawStar(g, x, y, r, color = '#FFE27A', kind = 0) {
+  if (!(r > 0) || !starSheet?.naturalWidth) return;
+  const list = STAR_KINDS[color] ?? GOLD, n = list[kind % list.length], half = r * 128 / 120;
+  g.drawImage(starSheet, (n % 4) * 256, Math.floor(n / 4) * 256, 256, 256, x - half, y - half, 2 * half, 2 * half);
 }
 
 /** 혜성의 꼬리. 태양 반대쪽(오른쪽)으로 뻗는다. 곧은 파란 꼬리와 휘어진 흰 꼬리 두 개다. */
@@ -114,7 +123,7 @@ export function linking(place, stars, links, more) {
       const small = all > 8 ? 0.8 : 1;
       stars.forEach(([x, y], i) => {
         const lit = i < this.count && now >= this.lit[i], next = i === goals[this.step], beat = 0.5 + 0.5 * Math.sin(now / 260);
-        if (next) { g.fillStyle = `rgb(255 226 122 / ${0.16 + 0.16 * beat})`; g.beginPath(); g.arc(x, y, 58 + 16 * beat + 26 * this.missed, 0, FULL); g.fill(); }
+        if (next) starGlow(g, x, y, 84 + 20 * beat + 30 * this.missed, 0.45 + 0.3 * beat);
         const pop = lit ? 1 + 0.7 * Math.sin(Math.PI * clamp((now - this.lit[i]) / 400)) : 1;
         drawStar(g, x, y, (lit ? 40 * small : next ? 36 : 26 * small) * pop, lit || next ? '#FFE27A' : '#AEB8F0');
       });
@@ -293,12 +302,12 @@ const clouds = CLOUDS.map((c) => {
       const shining = now - this.shineAt < 2200;
       if (shining && Math.random() < dt * 26) { const a = Math.random() * FULL, r = Math.sqrt(Math.random()) * 330; this.spark(735 + r * 1.2 * Math.cos(a), 370 + r * Math.sin(a), now); }
       this.sparks = this.sparks.filter((s) => now - s.t < s.life);
-      for (const s of this.sparks) { const k = (now - s.t) / s.life; g.globalAlpha = 1 - k * k; drawStar(g, s.x + s.vx * k, s.y + s.vy * k, s.r * Math.sin(Math.PI * Math.min(1, 0.15 + k)), s.color); }
+      for (const s of this.sparks) { const k = (now - s.t) / s.life; g.globalAlpha = 1 - k * k; drawStar(g, s.x + s.vx * k, s.y + s.vy * k, s.r * Math.sin(Math.PI * Math.min(1, 0.15 + k)), s.color, s.kind); }
       g.globalAlpha = 1;
       return shining || this.sparks.length > 0 || this.shown !== (this.at === 1 ? 1 : 0) || (this.at === 1 && after < 1);
     },
     spark(x, y, t = performance.now()) {
-      if (this.sparks.length < 70) this.sparks.push({ x, y, t, vx: (Math.random() - 0.5) * 70, vy: (Math.random() - 0.7) * 70, r: 16 + Math.random() * 30, life: 600 + Math.random() * 600, color: Math.random() < 0.6 ? '#FFF6DC' : '#FFE27A' });
+      if (this.sparks.length < 70) this.sparks.push({ x, y, t, vx: (Math.random() - 0.5) * 70, vy: (Math.random() - 0.7) * 70, r: 16 + Math.random() * 30, life: 600 + Math.random() * 600, color: Math.random() < 0.6 ? '#FFF6DC' : '#FFE27A', kind: Math.floor(Math.random() * 4) });
     },
     step() {
       this.at = (this.at + 1) % 3; this.rubbed = 0;

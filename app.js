@@ -14,7 +14,7 @@ import { TRIP } from './trip.js';
 import { PAL, METEOR, drawPal, drawRocket, drawMeteor } from './friends.js';
 import { CAT, buildCat } from './cat.js';
 import { loadNight } from './keep.js';
-import { SCENES as SKY, drawTail, drawIce, drawStar } from './scenes.js';
+import { SCENES as SKY, drawTail, drawIce, drawStar, starSheet } from './scenes.js';
 
 // 자리는 시안(1366×1024) 기준
 const NOTCH = 40 * Math.PI / 180, FULL = 2 * Math.PI, FLIGHT = 320;
@@ -542,7 +542,7 @@ function tickPal() {
   const [x, y] = palAt(-215 + 155 * up + jump);
   g.setTransform(dpr, 0, 0, dpr, x * dpr, y * dpr); g.rotate(peep.turn + 0.05 * Math.sin(now / 300));
   drawPal(g, 100 * scale, { t: now, joy: !!peep.caught, arms: peep.caught ? 1 : 0 });
-  if (peep.caught) { const k = Math.min(1, (now - peep.caught) / 900); g.globalAlpha = 1 - k; for (let i = 0; i < 12; i++) { const a = i / 12 * FULL, r = (70 + 130 * k) * scale; drawStar(g, r * Math.cos(a), -100 * scale + r * Math.sin(a), 24 * scale); } g.globalAlpha = 1; }
+  if (peep.caught) { const k = Math.min(1, (now - peep.caught) / 900); g.globalAlpha = 1 - k; for (let i = 0; i < 12; i++) { const a = i / 12 * FULL, r = (70 + 130 * k) * scale; drawStar(g, r * Math.cos(a), -100 * scale + r * Math.sin(a), 24 * scale, '#FFE27A', i); } g.globalAlpha = 1; }
   palFrame = requestAnimationFrame(tickPal);
 }
 /** 빼꼼 나온 외계인을 눌렀으면 true */
@@ -563,7 +563,7 @@ function paintMeteor(burst = 0) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 480, 240); g.translate(360, 120);
   if (!burst) return drawMeteor(g, 40);
   g.globalAlpha = 1 - burst;
-  for (let i = 0; i < 12; i++) { const a = i / 12 * FULL, r = 20 + 85 * burst; drawStar(g, r * Math.cos(a), r * Math.sin(a), 30 * (1 - 0.5 * burst), i % 2 ? '#FFE27A' : '#fff'); }
+  for (let i = 0; i < 12; i++) { const a = i / 12 * FULL, r = 20 + 85 * burst; drawStar(g, r * Math.cos(a), r * Math.sin(a), 30 * (1 - 0.5 * burst), i % 2 ? '#FFE27A' : '#FFFFFF', i >> 1); }
   g.globalAlpha = 1;
 }
 function endMeteor() {
@@ -872,7 +872,7 @@ try {
   globe = new Globe(canvas);
   globe.onrestore = wake;
   // 다 받은 행성부터 지도에 나타난다
-  await Promise.all([...[pictures.moon, pictures.river, pictures.spiral].map((i) => i.decode()), globe.load(SUN).then(() => { drawThumb(SUN, sunPicture, 1); sunButton.lastChild.getContext('2d').drawImage(sunPicture, 0, 0); }),
+  await Promise.all([...[pictures.moon, pictures.river, pictures.spiral, starSheet].map((i) => i.decode()), globe.load(SUN).then(() => { drawThumb(SUN, sunPicture, 1); sunButton.lastChild.getContext('2d').drawImage(sunPicture, 0, 0); }),
     ...PLANETS.map((p, i) => globe.load(p).then(() => { drawThumb(p, thumbs[i], 0); drawThumb(p, bodies[i].picture, 1); bodies[i].lit = NaN; }))]);
   for (const s of SIGHTS) drawIcon(lobby.querySelector(`[data-id=${s.id}] canvas`).getContext('2d'), s);
   for (const s of GAMES) drawIcon(playroom.querySelector(`[data-id=${s.id}] canvas`).getContext('2d'), s);

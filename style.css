@@ -35,11 +35,13 @@ button { appearance: none; border: 0; padding: 0; margin: 0; background: none; t
 #tongues button { position: absolute; border-radius: 50%; opacity: .72; transition: scale .12s, opacity .3s; }
 #tongues button[aria-pressed=true] { opacity: 1; }
 #tongues button:active { scale: .9; }
-#tongues svg { filter: drop-shadow(0 0 1vmin rgb(255 226 122 / .55)); display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-#tongues .ray { fill: #fff; opacity: .55; animation: twinkle 3.4s ease-in-out infinite; }
+#tongues button > svg { filter: drop-shadow(0 0 1vmin rgb(255 226 122 / .55)); display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+#tongues .ray svg { filter: none; overflow: hidden; }
+#tongues [aria-pressed=true] .off, #tongues [aria-pressed=false] .on { display: none; }
+#tongues .ray { opacity: .7; animation: twinkle 3.4s ease-in-out infinite; }
 #tongues [lang=en] .ray { animation-delay: -1.7s; }
 #tongues .rim { fill: none; stroke: #C9D2F2; stroke-width: 3; }
-#tongues [aria-pressed=true] .ray { fill: #FFE27A; opacity: 1; }
+#tongues [aria-pressed=true] .ray { opacity: 1; }
 #tongues [aria-pressed=true] .rim { stroke: #FFE27A; stroke-width: 5; }
 #doors button { position: absolute; }
 #doors button:active { scale: .92; }

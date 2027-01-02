@@ -212,12 +212,12 @@ const starlife = {
     if (this.thick > 0) drawCloud(g, x, y, this.wide, this.thick, now / 7000 + this.rub * 2.5);
     if (this.at === 0 && this.rub > 0) glow(g, x, y, 2, 40 + 130 * this.rub, '255 236 180', 0.8 * this.rub);
     if (this.r > 1) { const beat = 1 + 0.025 * Math.sin(now / (this.at === 3 ? 700 : 330)); drawSphere(g, x, y, this.r * beat, this.color); }
-    if (this.at === 1) drawStar(g, x, y, 150 + 14 * Math.sin(now / 300), 'rgb(255 246 200 / .75)');
+    if (this.at === 1) { g.globalAlpha = 0.85; drawStar(g, x, y, 150 + 14 * Math.sin(now / 300), '#FFE27A', 3); g.globalAlpha = 1; }
     if (boom < 1) {                    // 번쩍이지 않고 부드럽게 퍼진다
       const k = 1 - (1 - boom) ** 3, a = 1 - boom;
       glow(g, x, y, 10, 260 + 420 * k, '255 236 190', 0.85 * a);
       g.strokeStyle = `rgb(160 205 255 / ${0.8 * a})`; g.lineWidth = 34 * a + 4; g.beginPath(); g.arc(x, y, 120 + 400 * k, 0, FULL); g.stroke();
-      g.globalAlpha = a; for (let i = 0; i < 26; i++) { const b = i * 2.4, d = (200 + (i * 67) % 320) * k; drawStar(g, x + d * Math.cos(b), y + d * Math.sin(b), 22 + (i * 13) % 24, i % 3 ? '#FFE27A' : '#FFB3C7'); } g.globalAlpha = 1;
+      g.globalAlpha = a; for (let i = 0; i < 26; i++) { const b = i * 2.4, d = (200 + (i * 67) % 320) * k; drawStar(g, x + d * Math.cos(b), y + d * Math.sin(b), 22 + (i * 13) % 24, i % 3 ? '#FFE27A' : '#FFB3C7', i); } g.globalAlpha = 1;
     }
     return true;
   },
@@ -230,7 +230,7 @@ const starlife = {
   press() {},
   drag(x, y, dx, dy) { if (this.at) return; this.rub = clamp(this.rub + Math.hypot(dx, dy) / 1500); if (this.rub === 1) this.step(); },
   release(x, y, tapped) { if (!tapped) return; if (this.at === 0 && this.rub < 0.6) { this.rub = clamp(this.rub + 0.34); this.api.effect('tok', 1 + this.rub); } else this.step(); },   // 구름은 몇 번 눌러도 모인다
-  icon(g) { g.fillStyle = '#1C1448'; g.fillRect(0, 0, 560, 560); drawCloud(g, 280, 280, 230, 1, 0); drawSphere(g, 280, 280, 78, LIFE[1][1]); drawStar(g, 280, 280, 190, 'rgb(255 246 200 / .8)'); },
+  icon(g) { g.fillStyle = '#1C1448'; g.fillRect(0, 0, 560, 560); drawCloud(g, 280, 280, 230, 1, 0); drawSphere(g, 280, 280, 78, LIFE[1][1]); drawStar(g, 280, 280, 190, '#FFE27A', 3); },
 };
 
 // MARK: 블랙홀. 가까이 간 것은 빙글빙글 돌며 들어간다
