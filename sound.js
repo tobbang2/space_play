@@ -13,7 +13,7 @@ export class Sound {
 
   constructor() {
     // 소리 파일은 미리 받아 두고, 풀기는 첫 손길 뒤에 한다
-    this.files = ['tok', 'pop', 'ice', 'hit', 'whoosh', 'twinkle', 'blow', 'roll', 'star', 'done', 'sleep', 'lull', 'giggle', 'launch', 'hop', 'music'].map((n) => [n, fetch(`media/${n}.wav`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).catch(() => null)]);
+    this.files = ['tok', 'pop', 'ice', 'hit', 'whoosh', 'twinkle', 'blow', 'roll', 'star', 'done', 'sleep', 'lull', 'giggle', 'launch', 'hop', 'meow', 'music'].map((n) => [n, fetch(`media/${n}.wav`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).catch(() => null)]);
   }
 
   // 녹음 목록 { 말: 파일 이름 }. tools/make_voice.mjs가 만든다. 말을 고치면 목록에 없는 말이 되어 저절로 기기 목소리로 읽는다

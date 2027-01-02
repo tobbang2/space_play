@@ -97,6 +97,15 @@ button { appearance: none; border: 0; padding: 0; margin: 0; background: none; t
 #rocket:not(.held) canvas { animation: float 3.2s ease-in-out infinite; }
 #map .peek { animation: peek 5s ease-in-out infinite; }
 #map .target { outline: 6px solid #FFE27A; outline-offset: 6px; border-radius: 50%; }
+#dome { position: absolute; transition: scale .12s; }
+#dome:active { scale: .92; }
+#dome svg { display: block; width: 100%; height: 100%; pointer-events: none; animation: breathe 4s ease-in-out -1s infinite; }
+#dome img { position: absolute; left: 50%; bottom: -15%; height: 34%; translate: -50% 0; pointer-events: none; filter: drop-shadow(0 0 .5vmin #18235F) drop-shadow(0 0 .3vmin #18235F); }
+#cat { position: absolute; border-radius: 50%; touch-action: none; }
+#cat canvas { display: block; width: 100%; height: 100%; pointer-events: none; animation: float 3.8s ease-in-out infinite; }
+#cat.sleeping { opacity: .6; cursor: default; }
+#cat.sleeping canvas { animation-duration: 7s; }
+#magic { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #meteor { position: absolute; left: 0; top: 0; touch-action: none; }
 #adult .rec { background: #C93B3B !important; color: #fff !important; }
 [hidden] { display: none !important; }
@@ -105,4 +114,4 @@ button { appearance: none; border: 0; padding: 0; margin: 0; background: none; t
 @keyframes peek { 0%, 20%, 100% { transform: translateY(38%); } 45%, 80% { transform: none; } }
 @keyframes glow { 50% { scale: 1.1; } }
 @keyframes breathe { 50% { scale: 1.08; } }
-@media (prefers-reduced-motion: reduce) { #start .round, #map .halo { border-radius: 50%; animation: none; } #gates button, #tongues .ray, #rocket:not(.held) canvas, #map .peek { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #start .round, #map .halo { border-radius: 50%; animation: none; } #cat canvas, #gates button, #dome svg, #tongues .ray, #rocket:not(.held) canvas, #map .peek { animation: none; } }

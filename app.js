@@ -9,26 +9,30 @@ import { PLAY, GAMES } from './games.js';
 import { BED, LATE } from './bed.js';
 import { settings, buildAdult } from './adult.js';
 import { t as tr, ENGLISH, callName, wordArt, write, setLanguage } from './english.js';
+import { OBSERVATORY, SIGHTS } from './observatory.js';
 import { TRIP } from './trip.js';
 import { PAL, METEOR, drawPal, drawRocket, drawMeteor } from './friends.js';
+import { CAT, buildCat } from './cat.js';
 import { loadNight } from './keep.js';
 import { SCENES as SKY, drawTail, drawIce, drawStar } from './scenes.js';
 
 // 자리는 시안(1366×1024) 기준
 const NOTCH = 40 * Math.PI / 180, FULL = 2 * Math.PI, FLIGHT = 320;
 const $ = (id) => document.getElementById(id);
-const sky = $('sky'), canvas = $('globe'), stage = $('stage'), hint = $('hint'), nameView = $('name'), lineView = $('line'), speaker = $('speaker'), start = $('start'), home = $('home'), next = $('next'), map = $('map'), orbits = $('orbits'), doors = $('doors'), gates = $('gates'), tongues = $('tongues'), hill = $('hill'), wheel = $('wheel'), garden = $('garden'), playroom = $('playroom'), lock = $('lock'), lockWord = $('lock-word'), late = $('late'), adult = $('adult'), sceneView = $('scene');
+const sky = $('sky'), canvas = $('globe'), stage = $('stage'), hint = $('hint'), nameView = $('name'), lineView = $('line'), speaker = $('speaker'), start = $('start'), home = $('home'), next = $('next'), map = $('map'), orbits = $('orbits'), doors = $('doors'), gates = $('gates'), tongues = $('tongues'), hill = $('hill'), wheel = $('wheel'), garden = $('garden'), playroom = $('playroom'), lobby = $('lobby'), dome = $('dome'), lock = $('lock'), lockWord = $('lock-word'), late = $('late'), adult = $('adult'), sceneView = $('scene');
 
 const sound = new Sound();
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const cat = buildCat($('cat'), $('magic'), { effect: (n, r) => sound.effect(n, r), tell: (i) => tell(i, CAT), touched: () => sound.touched(), talking: () => !!sound.talking, calm: () => calm.matches });
 const image = (src, alt) => Object.assign(new Image(), { src: `media/${src}.png`, alt });
 const words = (src, alt) => write(Object.assign(new Image(), { alt }), src);   // 글자 그림은 고른 언어를 따른다
 // 장소마다 id, name, bg, dots, lines가 있다. 집 단추는 한 단계 위(up)로 간다.
-HILL.up = PLAY.up = MAP; ZODIAC.up = NEBULA.up = HILL;
+HILL.up = PLAY.up = OBSERVATORY.up = MAP; ZODIAC.up = NEBULA.up = HILL;
 for (const p of PLANETS) p.up = MAP;
-const SCENES = [...SKY, ...GAMES, BED, TRIP];
-for (const s of SCENES) s.up = s.id === 'comet' || s === BED || s === TRIP ? MAP : GAMES.includes(s) ? PLAY : SIGNS.some((z) => z.id === s.id) ? ZODIAC : CLOUDS.some((c) => c.id === s.id) ? NEBULA : HILL;
+const SCENES = [...SKY, ...GAMES, ...SIGHTS, BED, TRIP];
+for (const s of SCENES) s.up = s.id === 'comet' || s === BED || s === TRIP ? MAP : GAMES.includes(s) ? PLAY : SIGHTS.includes(s) ? OBSERVATORY : SIGNS.some((z) => z.id === s.id) ? ZODIAC : CLOUDS.some((c) => c.id === s.id) ? NEBULA : HILL;
 const NIGHT = SCENES.filter((s) => s.up === HILL), BIRTH = SCENES.filter((s) => s.up === ZODIAC), MIST = SCENES.filter((s) => s.up === NEBULA);
-const ROOMS = new Map([[HILL, hill], [ZODIAC, wheel], [NEBULA, garden], [PLAY, playroom]]);   // 다음 단추로 도는 차례
+const ROOMS = new Map([[HILL, hill], [ZODIAC, wheel], [NEBULA, garden], [PLAY, playroom], [OBSERVATORY, lobby]]);   // 다음 단추로 도는 차례
 let globe, here = MAP, planet = null, scene = null;   // here: 지금 있는 장소, planet: 행성 화면일 때만 그 행성
 let middle = [0, 0], radius = 1, scale = 1, cosR = 1, sinR = 0;
 let line = 0, speed = 0, notch = 0, turned = 0, toldTurning = false, on = false, moves = [];
@@ -47,7 +51,7 @@ function layout() {
   edge(next, 1244, 122, 176);
   Object.assign(home.style, { width: 112 * s + 'px', height: 112 * s + 'px', left: left + 36 * s + 'px', top: 36 * s + 'px' });
   if (here === MAP) layoutMap(w, h, s, dpr);
-  layoutHill(s, left, h); layoutWheel(s, left, h); layoutGarden(s, left, h); layoutPlay(s, left, h);
+  layoutHill(s, left, h); layoutWheel(s, left, h); layoutGarden(s, left, h); layoutPlay(s, left, h); layoutLobby(s, left, h);
   [...doors.children].forEach((v, i) => edge(v, 942 + i * 164, 90, 152));
   [...tongues.children].forEach((v, i) => box(v, 402 + i * 108, 0, 100));
   [...tongues.children].forEach((v, i) => { v.style.top = (i ? 4 : 14) * s + 'px'; });   // 별처럼 조금 어긋나게
@@ -159,7 +163,6 @@ function arrangeComet() {
   wanderer.view.style.zIndex = Math.round(1000 + y / MAP.flat);
   tailView.style.transform = `rotate(${Math.atan2(y, x)}rad) scaleX(${0.28 + 0.9 * Math.max(0, 1 - d / 520)})`;   // 꼬리는 늘 태양 반대쪽
 }
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let mapMiddle = [0, 0], mapFrame = 0, mapLast = 0, grab = null, rush = 0, mapNotch = 0;
 
 function layoutMap(w, h, s, dpr) {
@@ -295,8 +298,8 @@ function open(to) {
   speed = 0; on = false; moves = []; down.clear();
   document.body.style.background = here.bg;
   document.querySelector('meta[name=theme-color]').content = here.bg;
-  map.hidden = doors.hidden = gates.hidden = tongues.hidden = rocket.hidden = here !== MAP;
-  meetPal(); endMeteor();
+  map.hidden = doors.hidden = gates.hidden = tongues.hidden = rocket.hidden = dome.hidden = here !== MAP;
+  meetPal(); endMeteor(); cat.clear();
   if ((here === ZODIAC || here === NEBULA) && ROOMS.has(from) + (from === MAP) && from !== here) here.up = from;   // 메인에서 왔으면 집 단추도 메인으로
   for (const [room, view] of ROOMS) view.hidden = here !== room;
   sound.mood(here === BED);
@@ -304,7 +307,7 @@ function open(to) {
   for (const v of [stage, hint]) v.toggleAttribute('hidden', !planet);
   sceneView.hidden = !scene;
   nameView.hidden = !planet && (!scene || !!scene.plain);
-  const circle = planet ? PLANETS : [NIGHT, BIRTH, MIST, GAMES].find((c) => c.includes(here));
+  const circle = planet ? PLANETS : [NIGHT, BIRTH, MIST, GAMES, SIGHTS].find((c) => c.includes(here));
   follower = circle?.[(circle.indexOf(here) + 1) % circle.length];
   next.hidden = !follower;
   if (follower) {
@@ -345,8 +348,11 @@ home.addEventListener('click', () => go(here.up));
 const layoutWheel = buildRing(wheel, ZODIAC, SIGNS, (s) => go(BIRTH.find((b) => b.id === s.id)));
 const layoutGarden = buildRing(garden, NEBULA, CLOUDS, (c) => go(MIST.find((m) => m.id === c.id)));
 const layoutPlay = buildRing(playroom, PLAY, GAMES, (s) => go(s));
+const layoutLobby = buildRing(lobby, OBSERVATORY, SIGHTS, (s) => go(s));
 const layoutHill = buildHill(hill, (id, name, view) => { const s = [ZODIAC, NEBULA, ...SCENES].find((s) => s.id === id); go(s); });
 $('to-hill').addEventListener('click', () => go(HILL));
+write(dome.lastElementChild, 'gate-word-observatory');
+dome.addEventListener('click', () => go(OBSERVATORY));
 $('to-play').addEventListener('click', () => go(PLAY));
 MAP.gates.forEach(([id, name]) => {
   const v = document.createElement('button');
@@ -368,7 +374,7 @@ const arts = {};                      // 들어갈 때 받는 그림
 const api = { pictures, art: (n, kind = 'png') => (arts[n] ??= n === 'title-goodnight' || n === 'zzz' ? write(Object.assign(new Image(), { onload: () => wakeScene() }), n) : Object.assign(new Image(), { onload: () => wakeScene(), src: `media/${n}.${kind}` })),
   view: () => { const [x, y] = sceneAt; return [-x / scale, -y / scale, (innerWidth - x) / scale, (innerHeight - y) / scale]; },   // 화면 끝의 시안 좌표
   face: (id) => thumbs[PLANETS.findIndex((p) => p.id === id)],
-  close: (id) => { drawThumb(PLANETS.find((p) => p.id === id), closeUp, 1); return closeUp; },   // 크게 볼 때 쓰는 또렷한 그림
+  close: (id) => { drawThumb(id === 'sun' ? SUN : PLANETS.find((p) => p.id === id), closeUp, 1); return closeUp; },   // 크게 볼 때 쓰는 또렷한 그림
   calm: () => calm.matches, arrive: (p) => setTimeout(() => { if (here === TRIP) go(p); }), effect: (name, rate) => sound.effect(name, rate), tell: (i) => tell(i), wake: () => wakeScene(), settle: () => settle() };
 let sceneAt = [0, 0], sceneFrame = 0, sceneLast = 0, finger = null;
 
@@ -397,6 +403,7 @@ function drawIcon(g, s) {
   g.save();
   g.beginPath(); g.arc(SIZE / 2, SIZE / 2, SIZE / 2, 0, FULL); g.clip();
   g.fillStyle = '#1A1F5E'; g.fillRect(0, 0, SIZE, SIZE);
+  if (SIGHTS.includes(s)) s.icon(g, api);
   if (s.id === 'moon') g.drawImage(pictures.moon, 50, 50, 460, 460);
   if (s.up === ZODIAC || s.up === NEBULA) g.drawImage(ROOMS.get(s.up).querySelector(`[data-id=${s.id}] img`), 0, 0, SIZE, SIZE);
   if (s.id === 'milkyway') g.drawImage(pictures.spiral, 20, 20, 520, 520);
@@ -467,7 +474,8 @@ const rocket = $('rocket'), rocketView = rocket.firstElementChild;
 let ride = null;
 { const g = rocketView.getContext('2d'); g.translate(210, 200); g.rotate(0.3); drawRocket(g, 165, { t: 1000 }); }
 function aimAt(body) { for (const b of bodies) b.face.classList.toggle('target', b === body); }
-function parkRocket() { const s = scale, left = (innerWidth - 1366 * s) / 2, [x, y, d] = DOCK; Object.assign(rocket.style, { width: d * s + 'px', height: d * s + 'px', left: left + (x - d / 2) * s + 'px', top: innerHeight / 2 + (y - 512 - d / 2) * s + 'px' }); }
+const DOME = [1256, 752, 180];          // 천문대 단추. 로켓과 마주 보는 오른쪽 아래
+function parkRocket() { const s = scale, left = (innerWidth - 1366 * s) / 2; for (const [v, [x, y, d]] of [[rocket, DOCK], [dome, DOME]]) Object.assign(v.style, { width: d * s + 'px', height: d * s + 'px', left: left + (x - d / 2) * s + 'px', top: innerHeight / 2 + (y - 512 - d / 2) * s + 'px' }); }
 function launch(p) { TRIP.to = p; go(TRIP); }
 rocket.addEventListener('pointerdown', (e) => {
   if (e.button > 0 || ride) return;
@@ -582,7 +590,7 @@ meteor.addEventListener('pointerdown', (e) => {
 });
 
 function layoutFriends(w, h, s, left, dpr) {
-  parkRocket();
+  parkRocket(); placeCat();
   palView.width = Math.round(w * dpr); palView.height = Math.round(h * dpr);
   if (here !== MAP) return;
   const b = bodies.find((b) => b.p.id === hideout), d = b.r * 1.25 + 26;
@@ -592,6 +600,7 @@ function layoutFriends(w, h, s, left, dpr) {
 
 // MARK: 자물쇠, 어른 방, 잘 시간
 
+function placeCat() { cat.place(here.id, ROOMS.has(here), scale, here === BED && BED.locked); }
 /** 자물쇠는 오른쪽 위 구석에 있고, 메인 화면에서만 성운 단추 옆으로 비켜선다. */
 function placeLock() {
   const s = scale, left = (innerWidth - 1366 * s) / 2, [x, y, d] = here === MAP && late.hidden ? [1000, 58, 80] : [1290, 76, 96];
@@ -604,6 +613,7 @@ function settle() {
   home.hidden = !here.up || asleep;
   document.body.classList.toggle('asleep', asleep);
   checkLate();
+  if (asleep !== $('cat').classList.contains('sleeping')) placeCat();
   lock.hidden = lockWord.hidden = here !== MAP && !asleep && late.hidden;
   placeLock();
   lock.setAttribute('aria-label', (asleep ? '아침이야' : '어른 방 열기') + ', 2초 동안 누르기');
@@ -629,7 +639,7 @@ function markLanguage() {
 }
 for (const v of tongues.children) v.addEventListener('click', () => {
   sound.touched(); sound.effect('twinkle');
-  if ((v.lang === 'en') !== ENGLISH) { setLanguage(v.lang); markLanguage(); sound.ready(MAP.lines.map(tr)); }
+  if ((v.lang === 'en') !== ENGLISH) { setLanguage(v.lang); markLanguage(); sound.ready([...MAP.lines, ...CAT.lines].map(tr)); }
   v.firstElementChild.animate([{ scale: 1 }, { scale: 1.3 }, { scale: 1 }], { duration: 600, easing: 'ease-in-out' });
   show(0); say(0);
 });
@@ -666,12 +676,12 @@ let teller = MAP;                     // 지금 보이는 말의 주인. 보통�
 const shown = (i) => i === line && teller === here;
 function show(i, whose = here) {
   line = i; teller = whose;
-  lineView.src = wordArt(`${whose === PAL && planet?.fg !== '#FFFFFF' ? 'pal-dark' : whose.id}-${i}`);
+  lineView.src = wordArt(`${(whose === PAL || whose === CAT) && (planet ? planet.fg !== '#FFFFFF' : scene?.ink) ? whose.id + '-dark' : whose.id}-${i}`);
   lineView.alt = tr(whose.lines[i]);
   lineView.decode().then(layout, () => {});
 }
 function say(i, whose = here) { sound.say(tr(whose.lines[i])); if (whose === BED && i === 1) night(); }
-function tell(i, whose = here) { if (i !== line || whose !== teller) show(i, whose); say(i, whose); }
+function tell(i, whose = here) { if (i !== line || whose !== teller) show(i, whose); say(i, whose); if (i > 0 && whose !== CAT) cat.cheer(); }
 // 이름을 누르면 영어로 불러 주고, 글자도 잠깐 영어로 바뀐다
 let nameTimer = 0;
 function writeName(english) {
@@ -837,7 +847,7 @@ function tick() {
 // MARK: 켜고 끄기
 
 function pause() { speed = 0; down.clear(); sound.stopAll(); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else if (globe) { wake(); wakeMap(); wakeScene(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else if (globe) { wake(); wakeMap(); wakeScene(); cat.wake(); } });
 addEventListener('pagehide', pause);
 addEventListener('resize', layout);
 
@@ -856,6 +866,7 @@ start.addEventListener('click', () => {
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 open(MAP);
+sound.ready(CAT.lines.map(tr));
 try {
   start.disabled = true;
   globe = new Globe(canvas);
@@ -863,11 +874,12 @@ try {
   // 다 받은 행성부터 지도에 나타난다
   await Promise.all([...[pictures.moon, pictures.river, pictures.spiral].map((i) => i.decode()), globe.load(SUN).then(() => { drawThumb(SUN, sunPicture, 1); sunButton.lastChild.getContext('2d').drawImage(sunPicture, 0, 0); }),
     ...PLANETS.map((p, i) => globe.load(p).then(() => { drawThumb(p, thumbs[i], 0); drawThumb(p, bodies[i].picture, 1); bodies[i].lit = NaN; }))]);
+  for (const s of SIGHTS) drawIcon(lobby.querySelector(`[data-id=${s.id}] canvas`).getContext('2d'), s);
   for (const s of GAMES) drawIcon(playroom.querySelector(`[data-id=${s.id}] canvas`).getContext('2d'), s);
   arrange();
   start.disabled = false;
 } catch (e) {
   console.error(e);
-  start.hidden = map.hidden = doors.hidden = gates.hidden = tongues.hidden = true;
+  start.hidden = $('cat').hidden = dome.hidden = rocket.hidden = map.hidden = doors.hidden = gates.hidden = tongues.hidden = true;
   $('fail').hidden = false;
 }

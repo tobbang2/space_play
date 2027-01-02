@@ -50,6 +50,17 @@ export const EN = {
   '누가 어디에 쏙 들어갈까?': 'Which one goes where?', '우와, 모두 쏙 들어갔다!': 'Wow, they all fit!', '쏙! 딱 맞는다.': 'Pop! A perfect fit.', '너무 커서 안 들어가네.': 'Too big! It does not fit.', '헐렁헐렁! 자리가 너무 크네.': 'Too small! This spot is too big.',
   '콕 누르면 폴짝! 누가 제일 높이 뛸까?': 'Tap to jump! Who jumps the highest?', '달에서는 둥실둥실, 아주 높이 올라가!': 'On the Moon, you float up so high!', '지구에서는 폴짝!': 'On Earth, hop!', '목성에서는 몸이 무거워서 콩!': 'On Jupiter, you feel so heavy. Thud!',
   '손가락으로 쓱쓱, 별을 그려 볼까?': "Let's draw stars with your finger!", '우와, 나만의 별자리다!': 'Wow, your very own stars!', '후~ 별들이 날아갔어. 또 그려 볼까?': 'Whoosh! The stars flew away. Draw again?',
+  // 우주고양이
+  '야옹! 나는 우주고양이야.': "Meow! I'm Space Cat.", '반짝반짝 별이 나왔다!': 'Twinkly stars came out!', '하트가 퐁퐁! 사랑해.': 'Lots of hearts! I love you.', '꽃이 활짝 피었네!': 'Look, flowers are blooming!', '물고기다! 냠냠, 맛있겠다.': 'Fish! Yum, yum, yum!', '비눗방울이 둥둥!': 'Floaty, floaty bubbles!',
+  // 천문대
+  '천문대': 'Observatory', '망원경': 'Telescope', '일식': 'Eclipse', '별의 일생': "A Star's Life", '블랙홀': 'Black Hole', '우주인': 'Astronaut',
+  '천문대에 왔어! 뭐부터 볼까?': "Welcome to the observatory! What shall we see?",
+  '망원경을 움직여서 반짝이는 걸 찾아봐!': 'Move the telescope and find the twinkly things!', '토성이다! 고리까지 보이네.': "It's Saturn! You can even see the rings.", '목성이다! 옆에 작은 달이 네 개나 있어.': "It's Jupiter! It has four little moons beside it.", '달이다! 동글동글 구덩이가 보여.': "It's the Moon! Look at all the round craters.", '별이 두 개였어! 노란 별이랑 파란 별.': "It's two stars! A yellow one and a blue one.", '은하다! 별이 아주아주 많이 모여 있어.': "It's a galaxy! So many stars, all together.", '다 찾았다! 망원경은 먼 것도 크게 보여 줘.': 'You found them all! A telescope makes faraway things look big.',
+  '태양은 너무 밝아서 눈으로 바로 보면 안 돼!': 'The Sun is too bright. Never look right at it!', '특별한 안경으로 보니까 까만 점이 있네. 흑점이야!': 'With a special Sun filter, we can see dark spots. Sunspots!', '화르르! 불꽃이 고리처럼 솟아올랐어.': 'Whoosh! A big loop of fire jumped up.',
+  '달을 끌어서 태양을 가려 볼까?': 'Can you pull the Moon over the Sun?', '낮인데 깜깜해졌다! 달이 태양을 가린 일식이야.': "It's dark in the daytime! The Moon is covering the Sun. It's an eclipse!", '다시 환해졌네! 달이 지나갔어.': "It's bright again! The Moon moved away.",
+  '우주 구름을 쓱쓱 모아서 별을 만들어 볼까?': "Let's gather the space cloud and make a star!", '반짝! 아기 별이 태어났어.': 'Twinkle! A baby star is born.', '무럭무럭 자라서 크고 파란 별이 됐네!': 'It grew and grew into a big blue star!', '나이가 들면 빨갛고 아주아주 커져.': 'When it gets old, it turns red and very, very big.', '펑! 별이 터졌어. 초신성이야!': "Boom! The star burst. It's a supernova!", '별 가루가 다시 구름이 됐네. 또 별이 태어날 거야!': 'The stardust is a cloud again. New stars will be born!',
+  '깜깜한 블랙홀이야. 별을 가까이 가져가 볼까?': "It's a dark black hole. Can you bring a star close?", '쏘옥! 블랙홀이 꿀꺽 삼켰어.': 'Slurp! The black hole gulped it down.', '한번 들어가면 빛도 못 나와. 그래서 까매!': "Even light can't get out. That's why it's black!", '블랙홀은 아주아주 멀리 있어. 우리는 안전해!': 'Black holes are very, very far away. We are safe!',
+  '우주에서는 몸이 둥둥 떠! 우주인을 밀어 볼까?': 'In space, you float! Can you push the astronaut?', '빙글빙글! 우주에는 위도 아래도 없어.': 'Round and round! There is no up or down in space.', '물도 흐르지 않고 동글동글 떠다녀!': 'Even water floats around in a round ball!', '이것도 둥둥! 꼭 잡지 않으면 떠내려가.': 'This floats, too! Hold on, or it drifts away.',
   // 잘 자
   '행성을 톡톡, 재워 줄까?': "Tap, tap! Let's put the planets to bed.", '쿨쿨, 모두 잠들었어. 내일 또 만나자.': 'Shh, they are all asleep. See you tomorrow.', '이제 잘 시간이야. 달님을 콕 눌러 줘.': "It's bedtime now. Tap the moon.",
   // 로켓, 외계인, 별똥별

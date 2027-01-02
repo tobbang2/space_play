@@ -21,6 +21,7 @@
 <div id="hill" hidden></div>
 <div id="wheel" class="ring" hidden></div>
 <div id="playroom" class="ring" hidden></div>
+<div id="lobby" class="ring" hidden></div>
 <div id="garden" class="ring" hidden></div>
 <canvas id="scene" hidden></canvas>
 <div id="stage" hidden><canvas id="pal"></canvas><canvas id="globe" role="img"></canvas></div>
@@ -52,7 +53,16 @@
   <button id="to-play" class="round" aria-label="놀이하러 가기"><svg viewBox="-10 -10 140 140"><circle cx="60" cy="60" r="60" fill="#BFE3E6"/><circle cx="23" cy="72" r="8" fill="#D8603A"/><circle cx="47" cy="66" r="14" fill="#2B78D0"/><circle cx="87" cy="58" r="23" fill="#C98452"/><path d="M65 52h44M64.500 63h45" stroke="#F3E0C2" stroke-width="5"/></svg></button>
   <button id="to-bed" class="round" aria-label="행성 재우러 가기"><svg viewBox="-10 -10 140 140"><circle cx="60" cy="60" r="60" fill="#10173F"/><path d="M70 24A38 38 0 1 0 98 74 32 32 0 0 1 70 24Z" fill="#FFE27A"/><circle cx="90" cy="38" r="4" fill="#fff"/><circle cx="104" cy="54" r="3" fill="#fff"/></svg></button>
 </div>
+<button id="dome" aria-label="천문대로 가기"><svg viewBox="0 0 200 200" aria-hidden="true">
+  <path d="M30 104h140v62H30z" fill="#E9EDFB"/><path d="M140 104h30v62h-30z" fill="#BFC8EA"/><path d="M84 166v-30a16 16 0 0 1 32 0v30z" fill="#5B6A9E"/>
+  <circle cx="53" cy="130" r="9" fill="#FFD257"/><circle cx="147" cy="130" r="9" fill="#FFD257"/>
+  <path d="M28 104a72 72 0 0 1 144 0z" fill="#FF8468"/><path d="M140 44a72 72 0 0 1 32 60h-26a100 100 0 0 0-6-60z" fill="#D9503F"/>
+  <path d="M92 104c0-34 8-56 22-71 10 1 18 4 26 9-14 16-20 36-20 62z" fill="#1A1F5E"/>
+  <g transform="rotate(33 112 70)"><path d="M100 22h24v62h-24z" fill="#FFC94F"/><path d="M96 12h32v16H96z" rx="4" fill="#FFF3CF"/></g>
+  <path d="M22 98h156v13H22z" fill="#FFC94F"/><path d="M169 6q3 12 15 15-12 3-15 15-3-12-15-15 12-3 15-15z" fill="#FFE27A"/></svg><img alt="" draggable="false"></button>
 <button id="rocket" aria-label="로켓 타고 가기"><canvas width="420" height="420"></canvas></button>
+<button id="cat" aria-label="우주고양이와 놀기"><canvas></canvas></button>
+<canvas id="magic" hidden></canvas>
 <button id="meteor" aria-label="별똥별 잡기" hidden><canvas width="480" height="240"></canvas></button>
 <button id="next" class="round" hidden><canvas width="560" height="560"></canvas></button>
 <div id="late" hidden><img src="media/late-0.png" alt="이제 잘 시간이야" draggable="false"><button id="late-moon" aria-label="행성 재우러 가기"><img src="media/moon.png" alt="" draggable="false"></button><img src="media/late-1.png" alt="달님을 콕 눌러 줘." draggable="false"></div>
