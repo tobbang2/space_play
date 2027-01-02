@@ -124,22 +124,50 @@ function drawShade(c) {
   return c;
 }
 const shade = drawShade(small());
+// 지도의 행성은 공전하면서 자전도 한다. 작은 행성 여덟을 캔버스 하나(whirl)에 나란히 그린 뒤 저마다의 자리로 옮긴다.
+const whirl = document.createElement('canvas');
+let spinner = null, facesAt = -1e9;
+try { spinner = new Globe(whirl, true); } catch (e) { console.error(e); }   // 안 되면 멈춘 그림을 쓴다
+/** 작게 보이는 행성이라 표면 그림도 줄여서 올린다 */
+function readySpin(b) {
+  if (!spinner) return;
+  const { p } = b, skin = p.id === 'mars' ? p.under : p.skin ?? p.id + '.jpg', over = p.id === 'mercury' ? undefined : p.over;
+  for (const f of [skin, p.ring, over]) if (f) {
+    const from = globe.pictures[f], w = f === p.ring ? from.naturalWidth : Math.min(from.naturalWidth, b.r >= 38 ? 1024 : 512), h = f === p.ring ? from.naturalHeight : Math.round(from.naturalHeight * w / from.naturalWidth);
+    const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(from, 0, 0, w, h);
+    spinner.pictures[f] = c;
+  }
+  b.model = { ...p, skin, over, under: undefined };
+}
+function drawSpins() {
+  if (!spinner?.ready) return;
+  for (const b of bodies) {
+    if (!b.model) continue;
+    const n = b.face.width;
+    spinner.center = [b.cell + n / 2, whirl.height - n / 2]; spinner.radius = n / 2 / THUMB / (b.p.rim?.[1] ?? 1);
+    spinner.show(b.model); spinner.even = 1;
+    spinner.angle += b.spin; spinner.over += b.spin * 1.12;   // 지구 구름은 땅보다 조금 빨리 흐른다
+    spinner.draw(0, [b.cell, whirl.height - n, n, n]);
+  }
+}
 /** 지도의 행성 하나를 그린다. 밝은 쪽이 태양을 본다. */
 function drawFace(b, toward) {
   const c = b.face, n = c.width, g = c.getContext('2d'), r = n / 2 / THUMB / (b.p.rim?.[1] ?? 1);
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, n, n);
   g.imageSmoothingQuality = 'high';
-  g.drawImage(b.picture, 0, 0, n, n);
+  if (b.model && spinner.ready) g.drawImage(whirl, b.cell, 0, n, n, 0, 0, n, n); else g.drawImage(b.picture, 0, 0, n, n);
   g.translate(n / 2, n / 2);
   g.rotate(toward + Math.PI);
   g.drawImage(shade, -r, -r, 2 * r, 2 * r);
   b.lit = toward;
 }
+/** 자전 빠르기(1초에 라디안). 목성은 10초에 한 바퀴, 지구는 13초, 수성은 44초, 금성은 거꾸로 68초쯤 */
+const turn = (hours) => Math.sign(hours) * FULL / (10 * (Math.abs(hours) / 9.9) ** 0.3);
 const bodies = PLANETS.map((p, i) => {
   const [far, r, from, years] = MAP.orbits[i], picture = small(), face = document.createElement('canvas'), name = Object.assign(words('name-' + p.id, ''), { draggable: false });
   // 진짜 빠르기 차이는 700배쯤이라 줄였다. 수성은 45초, 해왕성은 7분쯤에 한 바퀴
-  return { p, far, r, a: from * Math.PI / 180, pace: FULL / 45 * (0.24 / years) ** 0.35, picture, face, lit: NaN, name, x: 0, y: 0, view: make(p.name, face, name) };
+  return { p, far, r, a: from * Math.PI / 180, pace: FULL / 45 * (0.24 / years) ** 0.35, whirls: turn(MAP.days[i]), spin: 0, cell: 0, model: null, picture, face, lit: NaN, name, x: 0, y: 0, view: make(p.name, face, name) };
 });
 // 혜성은 길쭉한 길로 돈다. 태양은 그 길의 한가운데가 아니라 한쪽 끝 가까이에 있다.
 const tour = MAP.comet, tailView = Object.assign(document.createElement('canvas'), { width: 480, height: 160 }), iceView = Object.assign(document.createElement('canvas'), { width: 160, height: 160 });
@@ -189,11 +217,16 @@ function layoutMap(w, h, s, dpr) {
     b.name.style.height = 66 * s + 'px';
     b.name.style.top = (b.r * (b.p.id === 'uranus' ? 1.5 : 1.12) + 25) * s + 'px';
   }
+  let wideAll = 0;
+  for (const b of bodies) { b.cell = wideAll; wideAll += b.face.width; }
+  whirl.width = wideAll; whirl.height = Math.max(...bodies.map((b) => b.face.width));
   arrange();
 }
 
 function arrange() {
   arrangeComet();
+  const now = performance.now(), due = now - facesAt > 30 || bodies.some((b) => Number.isNaN(b.lit));   // 자전은 1초에 30번이면 부드럽다
+  if (due) { facesAt = now; drawSpins(); }
   for (const b of bodies) {
     const near = -Math.sin(b.a), k = 1 + 0.16 * near;   // 앞쪽에 오면 조금 커진다
     b.x = mapMiddle[0] + b.far * scale * Math.cos(b.a);
@@ -201,7 +234,7 @@ function arrange() {
     b.view.style.transform = `translate(${b.x}px, ${b.y}px) scale(${k})`;
     b.view.style.zIndex = Math.round(1000 + near * b.far);
 const toward = Math.atan2(mapMiddle[1] - b.y, mapMiddle[0] - b.x);
-    if (!(Math.abs(toward - b.lit) < 0.03)) drawFace(b, toward);
+    if (due) drawFace(b, toward);
   }
 }
 
@@ -214,6 +247,7 @@ function tickMap(now) {
   if (here !== MAP) return;
   const dt = mapLast ? Math.min(0.05, (now - mapLast) / 1000) : 0;
   mapLast = now;
+  if (!calm.matches) for (const b of bodies) b.spin += b.whirls * dt;
   if (!grab?.moved) {
     pass((calm.matches ? 0 : dt) + rush * dt);
     rush *= Math.exp(-1.7 * dt);
@@ -873,7 +907,7 @@ try {
   globe.onrestore = wake;
   // 다 받은 행성부터 지도에 나타난다
   await Promise.all([...[pictures.moon, pictures.river, pictures.spiral, starSheet].map((i) => i.decode()), globe.load(SUN).then(() => { drawThumb(SUN, sunPicture, 1); sunButton.lastChild.getContext('2d').drawImage(sunPicture, 0, 0); }),
-    ...PLANETS.map((p, i) => globe.load(p).then(() => { drawThumb(p, thumbs[i], 0); drawThumb(p, bodies[i].picture, 1); bodies[i].lit = NaN; }))]);
+    ...PLANETS.map((p, i) => globe.load(p).then(() => { drawThumb(p, thumbs[i], 0); drawThumb(p, bodies[i].picture, 1); readySpin(bodies[i]); bodies[i].lit = NaN; }))]);
   for (const s of SIGHTS) drawIcon(lobby.querySelector(`[data-id=${s.id}] canvas`).getContext('2d'), s);
   for (const s of GAMES) drawIcon(playroom.querySelector(`[data-id=${s.id}] canvas`).getContext('2d'), s);
   arrange();

@@ -95,7 +95,9 @@ export class Globe {
   center = [0, 0]; radius = 1;          // 캔버스 픽셀, 왼쪽 아래가 0
   pictures = {}; textures = {}; loading = {};
 
-  constructor(canvas) {
+  /** many: 여러 행성을 번갈아 그린다(그림을 지우지 않고 다 들고 있는다) */
+  constructor(canvas, many = false) {
+    this.many = many;
     this.canvas = canvas;
     this.gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false });
     if (!this.gl) throw new Error('WebGL2 없음');
@@ -132,7 +134,8 @@ export class Globe {
       }
       gl.linkProgram(p);
       if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p));
-      return { p, u: (n) => gl.getUniformLocation(p, n) };
+      const at = {};
+      return { p, u: (n) => (n in at ? at[n] : (at[n] = gl.getUniformLocation(p, n))) };   // 자리는 한 번만 묻는다
     };
     this.body = program(BODY_V, BODY_F);
     this.bits = program(ICE_V, ICE_F);
@@ -153,7 +156,7 @@ export class Globe {
   /** 그림을 그래픽 메모리에 올린다. 아이패드 메모리를 아끼려고 지금 행성 것만 남긴다. */
   bind() {
     const { gl, planet, sharp } = this, keep = filesOf(planet);
-    for (const f of Object.keys(this.textures)) if (!keep.includes(f)) { gl.deleteTexture(this.textures[f]); delete this.textures[f]; }
+    if (!this.many) for (const f of Object.keys(this.textures)) if (!keep.includes(f)) { gl.deleteTexture(this.textures[f]); delete this.textures[f]; }
     [skinOf(planet), planet.ring, planet.under, planet.over].forEach((f, i) => {
       gl.activeTexture(gl.TEXTURE0 + i);
       if (!f || this.textures[f]) return gl.bindTexture(gl.TEXTURE_2D, f ? this.textures[f] : null);
@@ -190,10 +193,12 @@ export class Globe {
     this.ice = Array.from({ length: BITS }, (_, i) => { const y = rand(-0.95, 0.95), x = rand(-1.1, 0.7), wave = rand(0, 6); return { from: now + (x + 1.1) * 330, time: rand(700, 1100), size: rand(0.02, 0.06), tint: DUST_TINTS[i % 3], path: (k) => [x + 1.7 * k * k + 0.2 * k, y + 0.12 * Math.sin(wave + k * 5), 1.1] }; });
   }
 
-  draw(now) {
+  /** box: 캔버스의 이 네모 안에만 그린다 [왼쪽, 아래, 너비, 높이] */
+  draw(now, box) {
     if (!this.ready || !this.planet) return;
     const { gl, canvas, center, radius, planet } = this, rim = planet.rim ?? [0, 0], [lo, la, rx, ry] = planet.spot ?? [0, 0, 0, 0];
     gl.viewport(0, 0, canvas.width, canvas.height);
+    if (box) { gl.enable(gl.SCISSOR_TEST); gl.scissor(...box); }
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
 
