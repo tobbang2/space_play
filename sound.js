@@ -1,6 +1,8 @@
 // 말은 녹음(media/voice)이 있으면 녹음으로, 없으면 기기의 목소리로 한다.
 // 소리 규칙: 효과음이 먼저, 말은 0.35초 뒤. 새 말은 앞의 말을 끊고, 말하는 동안 배경음은 작아진다.
-const LOUD = 0.5, SOFT = 0.12;
+const LOUD = 0.14, SOFT = 0.05, BED = 0.09;      // 배경음 크기: 보통, 말하는 동안, 잘 자 화면
+const TUNE = [0.5, 56.92938775510204];           // 배경음에서 반복할 곳: 시작, 한 바퀴(초). tools/use_music.mjs가 알려 준다
+const SLOW = 0.85;                               // 잘 자 화면에서 배경음이 느려지는 정도
 const speech = window.speechSynthesis;
 
 export class Sound {
@@ -9,11 +11,11 @@ export class Sound {
   on = { voice: true, fx: true, music: true };   // 어른 방에서 켜고 끈다
   bed = false;
   /** 지금 알맞은 배경음 크기 */
-  get level() { return !this.on.music ? 0 : this.talking ? SOFT : this.bed ? 0.3 : LOUD; }
+  get level() { return !this.on.music ? 0 : this.talking ? SOFT : this.bed ? BED : LOUD; }
 
   constructor() {
     // 소리 파일은 미리 받아 두고, 풀기는 첫 손길 뒤에 한다
-    this.files = ['tok', 'pop', 'ice', 'hit', 'whoosh', 'twinkle', 'blow', 'roll', 'star', 'done', 'sleep', 'lull', 'giggle', 'launch', 'hop', 'meow', 'music'].map((n) => [n, fetch(`media/${n}.wav`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).catch(() => null)]);
+    this.files = ['tok', 'pop', 'ice', 'hit', 'whoosh', 'twinkle', 'blow', 'roll', 'star', 'done', 'sleep', 'lull', 'giggle', 'launch', 'hop', 'meow', 'music'].map((n) => [n, fetch(`media/${n}.${n === 'music' ? 'm4a' : 'wav'}`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).catch(() => null)]);
   }
 
   // 녹음 목록 { 말: 파일 이름 }. tools/make_voice.mjs가 만든다. 말을 고치면 목록에 없는 말이 되어 저절로 기기 목소리로 읽는다
@@ -44,7 +46,7 @@ export class Sound {
     for (const [name, file] of this.files) file.then(async (data) => {
       if (!data) return;
       this.clips[name] = await this.ctx.decodeAudioData(data);
-      if (name === 'music') { const s = this.tune = this.source(name, this.music); s.loop = true; s.playbackRate.value = this.bed ? 0.6 : 1; s.start(); }
+      if (name === 'music') { const s = this.tune = this.source(name, this.music); s.loop = true; s.loopStart = TUNE[0]; s.loopEnd = TUNE[0] + TUNE[1]; s.playbackRate.value = this.bed ? SLOW : 1; s.start(0, TUNE[0]); }
     }).catch(() => {});
     if (speech) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speech.speak(u); }
   }
@@ -147,7 +149,7 @@ export class Sound {
   mood(bed) {
     if (bed === this.bed) return;
     this.bed = bed;
-    if (this.tune) { const r = this.tune.playbackRate, t = this.ctx.currentTime; r.cancelScheduledValues(t); r.setValueAtTime(r.value, t); r.linearRampToValueAtTime(bed ? 0.6 : 1, t + 1.2); }
+    if (this.tune) { const r = this.tune.playbackRate, t = this.ctx.currentTime; r.cancelScheduledValues(t); r.setValueAtTime(r.value, t); r.linearRampToValueAtTime(bed ? SLOW : 1, t + 1.2); }
     if (this.playing) this.fade(this.level, 1.2);
   }
   turn(kind, on) {
